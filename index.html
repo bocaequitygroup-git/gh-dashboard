@@ -128,6 +128,7 @@ tr:last-child td{border-bottom:0}
 
 .gcal{--g-pn:var(--card);--g-bg:var(--page);--g-tx:var(--ink);--g-mu:var(--ink2);--g-ln:var(--line);--g-ac:var(--leaf);--g-av:var(--leaft)}
 .gcal .gcbtn{border-width:2px}
+.verb{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--ink2);margin-top:8px}
 </style>
 </head>
 <body>
@@ -522,9 +523,64 @@ function vBeds(D) {
   return section('Bays', Object.keys(bays).length, '<div class="grid">' + html + '</div>');
 }
 
+/* ---------- water and fertigation cost; GH-4 watch (read-only; from the dash response) ----------
+   Both sections are skipped when the data is absent, e.g. in the snapshot and sample views. */
+const WATER_BAYS = ['GH-1', 'GH-2', 'GH-3', 'GH-4'];
+const GH4_NOTE_FALLBACK = 'Recorded observations and issues only. Drainage volume is not measured here and is not estimated.';
+const fmtGal = n => n == null || n === '' || !isFinite(n) ? '—' : Number(n).toLocaleString('en-US', {maximumFractionDigits: 1}) + ' gal';
+const fmtUsd = n => n == null || n === '' || !isFinite(n) ? '—' : '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+// Cost per gallon shows a dash when there is no cost figure or no volume to divide by.
+const fmtPerGal = (cost, gal) => cost == null || cost === '' || !isFinite(cost) || !(Number(gal) > 0) ? '—' : '$' + Number(cost).toFixed(4);
+const SEV_WORD = ['None', 'Low', 'Moderate', 'High', 'Critical'];
+
+function vWater(D) {
+  const W = D.waterSummary;
+  if (!W) return '';
+  const by = W.byBay || {};
+  const bayRows = WATER_BAYS.map(b => {
+    const x = by[b] || {}, gal = Number(x.volumeGal) || 0, runs = Number(x.runs) || 0;
+    const infra = (x.infraType || 'Infrastructure not recorded') + (x.infraProfile ? ' · ' + x.infraProfile : '');
+    return '<tr><td><b>' + esc(b) + '</b><div class="sm">' + esc(infra) + '</div></td>' +
+      '<td>' + (runs ? runs : '<span class="sm">No runs this season</span>') + '</td>' +
+      '<td>' + fmtGal(gal) + '</td><td>' + fmtUsd(x.totalInputCost) + '</td><td>' + fmtPerGal(x.fertigationCostPerGal, gal) + '</td></tr>';
+  }).join('');
+  const kpi = (label, value) => '<div class="card"><div class="ct"><span class="sm">' + esc(label) + '</span></div><div class="nm">' + value + '</div></div>';
+  const kpis = '<div class="grid">' + kpi('Volume this season', fmtGal(W.galSeason)) + kpi('Input cost this season', fmtUsd(W.costSeason)) +
+    kpi('Cost per gallon', fmtPerGal(W.fertigationCostPerGal, W.galSeason)) + '</div>';
+  const table = '<div class="twrap"><table><thead><tr><th>Bay</th><th>Runs</th><th>Volume</th><th>Input cost</th><th>Cost per gal</th></tr></thead><tbody>' + bayRows + '</tbody></table></div>';
+  const cohorts = W.byCohort || [];
+  const cohortBody = cohorts.length
+    ? '<div class="twrap"><table><thead><tr><th>Cohort</th><th>Volume</th><th>Input cost</th><th>Cost per gal</th></tr></thead><tbody>' +
+      cohorts.map(c => '<tr><td><b>' + esc(c.cohortId) + '</b><div class="sm">' + esc(c.bedId || '') + '</div></td><td>' + fmtGal(c.volumeGal) + '</td><td>' + fmtUsd(c.totalInputCost) + '</td><td>' + fmtPerGal(c.fertigationCostPerGal, c.volumeGal) + '</td></tr>').join('') +
+      '</tbody></table></div>'
+    : empty('No cohort runs logged this season.');
+  return section('Water and fertigation cost', W.seasonLabel || '', kpis + table +
+    '<h3 style="margin:18px 0 4px;font-size:16px">By cohort</h3><p class="hint">Ranked by volume, then input cost.</p>' + cohortBody);
+}
+
+function vGh4(D) {
+  const G = D.gh4Watch;
+  if (!G) return '';
+  const scouts = G.scouts || [], issues = G.issues || [];
+  const sevCardCls = v => v >= 3 ? 'red' : v === 2 ? 'amber' : 'grey';
+  const scoutCards = scouts.map(s => '<div class="card ' + sevCardCls(s.sev) + '"><div class="ct"><span class="bed">' + esc(s.bed || s.bedId || '') + '</span>' +
+    '<span class="tag ' + sevCardCls(s.sev) + '">' + esc(SEV_WORD[s.sev] || 'Logged') + '</span></div>' +
+    '<div class="nm">' + esc(s.actName || 'Scouting finding') + '</div>' +
+    (s.at ? '<div class="sm">' + esc(fmtStamp(s.at)) + '</div>' : '') +
+    (s.note ? '<div class="verb">' + esc(s.note) + '</div>' : '') + '</div>');
+  const issueCards = issues.map(x => '<div class="card amber"><div class="ct"><span class="bed">' + esc(x.bed || x.bedId || 'No bed') + '</span>' +
+    '<span class="tag amber">Issue</span></div><div class="nm">' + esc(x.cat || 'Irrigation or fertigation') + '</div>' +
+    (x.at ? '<div class="sm">' + esc(fmtStamp(x.at)) + (x.ask ? ' · manager asked' : '') + '</div>' : '') +
+    (x.note ? '<div class="verb">' + esc(x.note) + '</div>' : '') + '</div>');
+  const all = scoutCards.concat(issueCards);
+  const body = all.length ? '<div class="grid">' + all.join('') + '</div>' : empty('No irrigation or fertigation scouts or issues on record.');
+  const note = G.note != null ? G.note : GH4_NOTE_FALLBACK;
+  return section('GH-4 watch', scouts.length + issues.length ? scouts.length + issues.length + ' items' : '', body + '<p class="verb">' + esc(note) + '</p>');
+}
+
 function render() {
   const D = S.data, X = derive(D);
-  $('app').innerHTML = vKpis(X) + vCalendars() + vPending(X) + vActive(X) + vWatch(X, D) + vWorkers(X, D) + vExceptions(X, D) + vCalendar(X, D) + vBeds(D) +
+  $('app').innerHTML = vKpis(X) + vCalendars() + vPending(X) + vActive(X) + vWatch(X, D) + vWorkers(X, D) + vExceptions(X, D) + vCalendar(X, D) + vBeds(D) + vWater(D) + vGh4(D) +
     '<p class="note">' + (S.mode === 'live' ? 'Live from the VPOS-GH sheet. Read-only; refreshes every minute or when you tap Refresh.' : S.mode === 'sample' ? 'Sample activity is illustrative and is not saved anywhere. Tap Back to live for real data.' : 'Snapshot of the planned 2027 cohorts as exported ' + esc(SNAPSHOT_DATE) + '. Tap Refresh to retry the live connection.') + '</p>';
   CAL.mount($('gcal-host'));
 }
