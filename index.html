@@ -3,371 +3,262 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0B3D24">
-<title>GH-Dashboard</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Barlow+Condensed:wght@600;700&display=swap" rel="stylesheet">
+<meta name="theme-color" content="#0b1210">
+<title>GH Lifecycle Dashboard</title>
 <style>
-:root{
-  --ink:#0E2418; --ink2:#34503F; --page:#E6EDE8; --card:#FFFFFF; --line:#B4C5B9;
-  --leaf:#0B6B3A; --leafd:#084D2A; --leaft:#D5EBDC;
-  --amber:#8F4B00; --ambert:#FFE2A8; --red:#AE2218; --redt:#FBDCD8;
-  --blue:#1A4C85; --bluet:#DAE7F6; --bar:#0B3D24;
-  --body:'Atkinson Hyperlegible',system-ui,-apple-system,'Segoe UI',Roboto,Arial,sans-serif;
-  --disp:'Barlow Condensed','Arial Narrow','Roboto Condensed',Arial,sans-serif;
-}
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  --ink:#E4EFE7; --ink2:#A9C0B1; --page:#0C1A12; --card:#142A1D; --line:#2E4A38;
-  --leaf:#4CC27F; --leafd:#8EE0B0; --leaft:#17402A;
-  --amber:#F2B04A; --ambert:#3F2C0A; --red:#FF8A7E; --redt:#431512;
-  --blue:#82B4EE; --bluet:#142C4A; --bar:#06220F;
-}}
-*{box-sizing:border-box}
-body{margin:0;background:var(--page);color:var(--ink);font:400 16px/1.4 var(--body);min-height:100vh}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer}
-:focus-visible{outline:3px solid #F2A900;outline-offset:2px}
-[hidden]{display:none!important}
+  :root{
+    --bg:#0b1210; --panel:#111a17; --panel2:#0e1614; --border:#22322c;
+    --text:#e7f0ea; --muted:#8ea296; --accent:#3ddc84; --accent-dim:#1f7a4c;
+    --warn:#e0a53d; --danger:#e0553d; --blue:#4a9de0;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:100vh;}
+  header.topbar{display:flex;align-items:center;justify-content:space-between;padding:14px 20px;border-bottom:1px solid var(--border);background:var(--panel2);position:sticky;top:0;z-index:10;flex-wrap:wrap;gap:10px;}
+  .brand{display:flex;align-items:center;gap:12px;}
+  .brand .badge{width:36px;height:36px;border-radius:8px;background:var(--accent-dim);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:13px;}
+  .brand h1{font-size:16px;margin:0;}
+  .brand .sub{font-size:12px;color:var(--muted);margin-top:2px;}
+  .status-block{display:flex;align-items:center;gap:10px;font-size:12px;color:var(--muted);flex-wrap:wrap;}
+  .sync-dot{width:8px;height:8px;border-radius:50%;background:var(--accent);box-shadow:0 0 6px var(--accent);}
+  .sync-dot.off{background:var(--danger);box-shadow:none;}
+  .sync-dot.snap{background:var(--warn);box-shadow:none;}
+  .refresh-btn{background:none;border:1px solid var(--border);color:var(--text);border-radius:6px;padding:5px 8px;cursor:pointer;font-size:13px;}
+  .refresh-btn:hover{border-color:var(--accent);}
+  .refresh-btn[disabled]{opacity:.5;cursor:default;}
+  .refresh-btn.spin .ricon{animation:spin .7s linear infinite;display:inline-block;}
+  @keyframes spin{to{transform:rotate(360deg);}}
+  .btn{background:var(--accent-dim);color:#fff;border:none;border-radius:6px;padding:7px 14px;font-size:12px;cursor:pointer;white-space:nowrap;}
+  .btn.secondary{background:none;border:1px solid var(--border);color:var(--text);}
+  .btn.secondary:hover{border-color:var(--accent);}
+  .btn:hover{opacity:.9;}
+  .btn[disabled]{opacity:.4;cursor:not-allowed;}
+  #msg{padding:8px 20px;font-size:12px;color:var(--warn);}
+  #msg.bad{color:var(--danger);}
+  #msg:empty{display:none;}
 
-.top{background:var(--bar);color:#fff;padding:10px 16px;position:sticky;top:0;z-index:20}
-.top .l1{display:flex;align-items:center;gap:12px;flex-wrap:wrap;max-width:1280px;margin:0 auto}
-.top h1{margin:0;font:700 30px/1 var(--disp);letter-spacing:.02em}
-.top .sub{font-size:14px;opacity:.85;flex:1;min-width:120px}
-.pill{display:inline-flex;align-items:center;gap:7px;font-size:14px;padding:4px 10px;border:1px solid rgba(255,255,255,.4);border-radius:99px}
-.dot{width:11px;height:11px;border-radius:50%;background:#6FE29B}
-.dot.snap{background:#FFD27A}.dot.off{background:#FF8A80}
-.btn{min-height:40px;padding:0 14px;border-radius:8px;border:2px solid var(--leaf);background:var(--card);font-weight:700;color:var(--leafd)}
-.btn.primary{background:var(--leaf);color:#fff}
-.top .btn{background:transparent;color:#fff;border-color:rgba(255,255,255,.7)}
-.top .btn.primary{background:#fff;color:var(--bar)}
-.conn{background:var(--card);border-bottom:2px solid var(--line);padding:10px 16px}
-.conn form{max-width:1280px;margin:0 auto;display:flex;gap:10px;flex-wrap:wrap;align-items:end}
-.conn label{display:flex;flex-direction:column;font-size:13px;color:var(--ink2);gap:3px}
-.conn input,.conn select{min-height:40px;border:2px solid var(--line);border-radius:8px;padding:0 10px;background:var(--page);min-width:150px}
-.conn .url{flex:1;min-width:260px}.conn .url input{width:100%}
-.msg{max-width:1280px;margin:0 auto;padding:8px 16px;font-weight:700}
-.msg.bad{color:var(--red)}.msg.warn{color:var(--amber)}
+  main{padding:20px;max-width:1400px;margin:0 auto;}
+  .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
+  @media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
+  .kpi{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;}
+  .kpi.wide{grid-column:1/-1;}
+  .kpi .label{font-size:12px;color:var(--muted);}
+  .kpi .value{font-size:30px;font-weight:700;margin-top:6px;}
+  .kpi .value small{font-size:14px;color:var(--muted);font-weight:400;}
+  .kpi .meta{font-size:11px;color:var(--muted);margin-top:4px;}
+  .kpi .value.warn{color:var(--warn);} .kpi .value.bad{color:var(--danger);} .kpi .value.ok{color:var(--accent);}
 
-main{max-width:1280px;margin:0 auto;padding:14px 16px 60px}
-h2{font:700 25px/1.1 var(--disp);letter-spacing:.02em;margin:26px 0 4px;display:flex;align-items:baseline;gap:10px}
-h2 small{font:400 14px var(--body);color:var(--ink2)}
-p.hint{margin:0 0 10px;color:var(--ink2);font-size:15px}
-.empty{background:var(--card);border:2px dashed var(--line);border-radius:8px;padding:14px;color:var(--ink2)}
+  .state-sum{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:14px 16px;margin:0 0 16px;}
+  .state-sum .ss-head{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:8px;}
+  .state-sum h2{font-size:14px;margin:0;}
+  .state-sum .ss-note{font-size:11px;color:var(--muted);}
+  .ss-bar{display:flex;height:10px;border-radius:6px;overflow:hidden;background:var(--panel2);margin:6px 0 12px;}
+  .ss-bar span{display:block;min-width:2px;}
+  .ss-tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(138px,1fr));gap:8px;}
+  .ss-tile{background:var(--panel2);border:1px solid var(--border);border-left:4px solid var(--c,var(--muted));border-radius:8px;padding:8px 10px;}
+  .ss-tile .n{font-size:22px;font-weight:700;line-height:1.1;}
+  .ss-tile .n small{font-size:11px;font-weight:500;color:var(--muted);margin-left:4px;}
+  .ss-tile .l{font-size:11.5px;font-weight:600;margin-top:2px;}
+  .ss-tile .d{font-size:10.5px;color:var(--muted);margin-top:2px;line-height:1.3;}
 
-.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px}
-.kpi{background:var(--card);border:2px solid var(--line);border-top:8px solid var(--leaf);border-radius:8px;padding:10px 14px}
-.kpi.amber{border-top-color:#D98200}.kpi.red{border-top-color:var(--red)}.kpi.blue{border-top-color:var(--blue)}
-.kpi b{display:block;font:700 44px/1 var(--disp)}
-.kpi span{font-size:14px;color:var(--ink2)}
+  .panel-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;}
+  @media(max-width:900px){.panel-grid{grid-template-columns:1fr;}}
+  .panel-grid > .span2{grid-column:1/-1;}
+  .stack{display:grid;gap:16px;align-content:start;}
+  .panel{background:var(--panel);border:1px solid var(--border);border-radius:10px;overflow:hidden;min-width:0;}
+  .panel-head{padding:14px 16px;border-bottom:1px solid var(--border);display:flex;align-items:center;gap:10px;}
+  .panel-head .icon{font-size:16px;}
+  .panel-head .titles{flex:1;min-width:0;}
+  .panel-head h2{font-size:14px;margin:0;}
+  .panel-head .desc{font-size:11px;color:var(--muted);margin-top:2px;}
+  .panel-head .count{font-size:20px;font-weight:700;}
+  .panel-head .count.attn{color:var(--danger);}
+  .panel-body{padding:14px 16px;font-size:13px;overflow-x:auto;}
+  .panel-body.scroll{max-height:460px;overflow-y:auto;}
+  .empty{color:var(--muted);font-size:12px;padding:10px 0;}
+  .note{font-size:11px;color:var(--muted);margin-top:10px;line-height:1.5;border-top:1px solid var(--border);padding-top:10px;}
+  .sub-h{font-size:11px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em;margin:14px 0 6px;font-weight:600;}
 
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(310px,1fr));gap:10px}
-.card{background:var(--card);border:2px solid var(--line);border-left:10px solid var(--leaf);border-radius:8px;padding:11px 14px}
-.card.amber{border-left-color:#D98200}.card.red{border-left-color:var(--red)}.card.blue{border-left-color:var(--blue)}.card.grey{border-left-color:#7A8F80}
-.ct{display:flex;justify-content:space-between;gap:8px;align-items:center}
-.bed{font:700 22px/1 var(--disp);letter-spacing:.02em}
-.tag{font-size:13px;font-weight:700;padding:2px 9px;border-radius:99px;background:var(--leaft);color:var(--leafd);white-space:nowrap}
-.tag.amber{background:var(--ambert);color:var(--amber)}.tag.red{background:var(--redt);color:var(--red)}.tag.blue{background:var(--bluet);color:var(--blue)}.tag.grey{background:var(--page);color:var(--ink2)}
-.nm{font-weight:700;margin-top:4px}
-.sm{font-size:14px;color:var(--ink2)}
-.bar{position:relative;height:16px;border-radius:8px;background:var(--page);border:1px solid var(--line);margin:10px 0 4px;overflow:hidden}
-.bar i{position:absolute;top:0;bottom:0;display:block}
-.bar .gr{left:0;background:var(--leaft)}
-.bar .win{background:#F2B04A;opacity:.85}
-.bar .now{width:3px;background:var(--ink);z-index:2}
-.legend{display:flex;justify-content:space-between;font-size:12px;color:var(--ink2)}
+  table{width:100%;border-collapse:collapse;font-size:12px;}
+  th{text-align:left;color:var(--muted);font-weight:500;padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap;}
+  td{padding:7px 8px;border-bottom:1px solid var(--border);vertical-align:top;}
+  tr:last-child td{border-bottom:none;}
+  .num{text-align:right;white-space:nowrap;}
+  .sm{font-size:11px;color:var(--muted);margin-top:2px;}
 
-table{width:100%;border-collapse:collapse;background:var(--card);border:2px solid var(--line);border-radius:8px;overflow:hidden}
-th,td{text-align:left;padding:8px 12px;border-bottom:1px solid var(--line);vertical-align:top;font-size:15px}
-th{font-size:13px;color:var(--ink2);background:var(--page);text-transform:uppercase;letter-spacing:.04em}
-tr:last-child td{border-bottom:0}
-.twrap{overflow-x:auto}
-.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(380px,1fr));gap:16px}
-.week{font:700 18px var(--disp);letter-spacing:.03em;margin:14px 0 6px;color:var(--ink2)}
-.ev{display:flex;gap:12px;align-items:center;background:var(--card);border:2px solid var(--line);border-radius:8px;padding:6px 12px;margin-bottom:6px}
-.ev .d{font-weight:700;min-width:84px}
-.note{font-size:13px;color:var(--ink2);margin-top:30px}
-@media (max-width:560px){.two{grid-template-columns:1fr}}
-/* GCAL:CSS-START - each page sets --g-pn --g-bg --g-tx --g-mu --g-ln --g-ac --g-av on .gcal (see the page's own :root mapping) */
-.gcal{color:var(--g-tx);font:inherit;--tc:#2E7D32}
-.gctabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:0 0 6px}
-.gctab{position:relative;text-align:left;border:2px solid var(--g-ln);border-left:8px solid var(--tc);background:var(--g-pn);color:var(--g-tx);border-radius:10px;padding:8px 12px;display:flex;flex-direction:column;gap:1px;min-width:0;cursor:pointer;font:inherit}
-.gctab b{font-size:1.08em}.gctab .gcsub{font-size:.84em;color:var(--g-mu)}
-.gctab[aria-selected=true]{background:var(--tc);border-color:var(--tc);color:#fff}.gctab[aria-selected=true] .gcsub{color:#ffffffe0}
-.gcbad{position:absolute;top:6px;right:8px;font-style:normal;font-size:.72em;font-weight:700;background:#B3261E;color:#fff;border-radius:99px;padding:1px 7px;border:1px solid #fff8}
-.gcblurb{font-size:.86em;color:var(--g-mu);margin:0 2px 8px}
-.gctb{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}.gcsp{flex:1}
-.gcseg{display:inline-flex;border:1px solid var(--g-ln);border-radius:8px;overflow:hidden}
-.gcseg button{border:0;background:var(--g-pn);padding:6px 14px;cursor:pointer;color:var(--g-tx);min-height:34px;font:inherit}.gcseg button.on{background:var(--tc);color:#fff;font-weight:700}
-.gcchip{border:1px solid var(--g-ln);background:var(--g-pn);border-radius:99px;padding:4px 12px;cursor:pointer;font:inherit;font-size:.88em;color:var(--g-tx);min-height:32px}.gcchip.on{color:#fff;border-color:transparent;font-weight:700}
-.gcbtn{border:1px solid var(--g-ac);background:transparent;color:var(--g-ac);border-radius:7px;padding:5px 11px;cursor:pointer;min-height:34px;font:inherit;font-weight:700}
-.gcsel{border:1px solid var(--g-ln);background:var(--g-pn);color:var(--g-tx);border-radius:7px;padding:5px 8px;min-height:34px;font:inherit}
-.gcbn{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;border-radius:8px;padding:8px 12px;margin-bottom:8px;font-size:.92em;border:1px solid}
-.gcbn.bad{background:rgba(179,38,30,.13);border-color:#B3261E}.gcbn.ok{background:rgba(46,125,50,.15);border-color:#2E7D32}
-.gcnav{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;margin:4px 0 8px}.gcrow{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
-.gcttl{min-width:150px;text-align:center;font-size:1.1em}.gcmu{font-size:.88em;color:var(--g-mu)}
-.gcg{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:1px;background:var(--g-ln);border:1px solid var(--g-ln);border-radius:8px;overflow:hidden}
-.gcgh{background:var(--g-bg);text-align:center;font-size:.78em;font-weight:700;color:var(--g-mu);padding:4px 0}
-.gccell{background:var(--g-pn);min-height:84px;padding:3px;display:flex;flex-direction:column;gap:2px;text-align:left;border:0;cursor:pointer;color:var(--g-tx);min-width:0;font:inherit}
-.gccell.out{background:var(--g-bg);cursor:default}.gccell:hover:not(.out){background:var(--g-av)}
-.gccell.sel{outline:2px solid var(--tc);outline-offset:-2px}.gccell.today .gcn{background:var(--tc);color:#fff;border-radius:99px}
-.gcn{font-size:.82em;font-weight:700;align-self:flex-start;min-width:20px;height:20px;line-height:20px;text-align:center}
-.gcch{display:block;color:#fff;font-size:.76em;line-height:1.35;padding:1px 5px;border-radius:4px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.gcch.late{outline:2px solid #B3261E;outline-offset:-1px;font-weight:700}.gcch.done{opacity:.5}
-.gcmore{font-size:.74em;color:var(--g-mu)}.gcdots{display:none;gap:2px;flex-wrap:wrap}.gcdots i{width:7px;height:7px;border-radius:50%;display:block}
-.gcdet{margin-top:10px;border:1px solid var(--g-ln);border-radius:8px;padding:10px 12px;background:var(--g-pn)}
-.gcwk{background:var(--g-bg);margin:12px 0 0;padding:5px 10px;font-size:.8em;font-weight:700;color:var(--g-mu);border-radius:6px}
-.gcr{display:grid;grid-template-columns:116px minmax(0,1fr);gap:4px 12px;padding:9px 4px;border-bottom:1px solid var(--g-ln)}.gcr.nd{grid-template-columns:1fr;padding:8px 0;border-bottom:0;border-top:1px solid var(--g-ln);margin-top:8px}
-.gcrd b{display:block}.gcrd span{font-size:.82em;color:var(--g-mu)}
-.gctag{display:inline-block;color:#fff;font-size:.76em;font-weight:700;padding:2px 8px;border-radius:99px;margin-right:6px;vertical-align:1px}
-.gcm{font-size:.86em;color:var(--g-mu);margin-top:2px}.gcx{color:var(--g-mu);font-weight:600}
-.gcem{padding:26px 16px;text-align:center;color:var(--g-mu);border:2px dashed var(--g-ln);border-radius:8px}
-.gcnote{font-size:.8em;color:var(--g-mu);margin-top:12px}
-@media(max-width:700px){.gccell{min-height:50px}.gcch,.gcmore{display:none}.gcdots{display:flex}.gcttl{min-width:0}.gctab{padding:7px 8px;border-left-width:6px}.gctab .gcsub{font-size:.76em}.gcbad{position:static;align-self:flex-start;margin-top:3px}.gcr{grid-template-columns:1fr}}
-/* GCAL:CSS-END */
+  .pill{display:inline-block;padding:2px 8px;border-radius:10px;font-size:11px;white-space:nowrap;}
+  .pill.active{background:rgba(61,220,132,.15);color:var(--accent);}
+  .pill.completed{background:rgba(74,157,224,.15);color:var(--blue);}
+  .pill.assigned{background:rgba(255,255,255,.08);color:var(--muted);}
+  .pill.paused{background:rgba(224,160,61,.15);color:#e0a03d;}
+  .pill.open{background:rgba(224,85,61,.15);color:var(--danger);}
+  .pill.closed{background:rgba(255,255,255,.08);color:var(--muted);}
 
-.gcal{--g-pn:var(--card);--g-bg:var(--page);--g-tx:var(--ink);--g-mu:var(--ink2);--g-ln:var(--line);--g-ac:var(--leaf);--g-av:var(--leaft)}
-.gcal .gcbtn{border-width:2px}
-.verb{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;color:var(--ink2);margin-top:8px}
+  .item-card{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:10px 12px;margin-bottom:8px;}
+  .item-card:last-child{margin-bottom:0;}
+  .item-card .t{display:flex;justify-content:space-between;gap:8px;align-items:center;}
+  .item-card b{font-size:13px;}
+  .item-card .d{font-size:12px;color:var(--muted);margin-top:3px;}
+  .item-card.warn{border-left:4px solid var(--warn);}
+  .item-card.bad{border-left:4px solid var(--danger);}
+  .item-card.blue{border-left:4px solid var(--blue);}
+  .item-card.ok{border-left:4px solid var(--accent);}
+  .tag{font-size:10px;font-weight:700;border-radius:999px;padding:2px 7px;border:1px solid var(--border);color:var(--muted);white-space:nowrap;}
+  .tag.warn{color:var(--warn);border-color:var(--warn);}
+  .tag.bad{color:var(--danger);border-color:var(--danger);}
+  .tag.ok{color:var(--accent);border-color:var(--accent);}
+  .tag.blue{color:var(--blue);border-color:var(--blue);}
+  .bar{position:relative;height:10px;border-radius:6px;background:var(--panel2);border:1px solid var(--border);margin:8px 0 4px;overflow:hidden;}
+  .bar i{position:absolute;top:0;bottom:0;display:block;}
+  .bar .gr{left:0;background:rgba(61,220,132,.35);}
+  .bar .win{background:var(--warn);opacity:.7;}
+  .bar .now{width:2px;background:var(--text);z-index:2;}
+  .legend{display:flex;justify-content:space-between;font-size:10.5px;color:var(--muted);}
+
+  .unavail{display:flex;gap:10px;align-items:flex-start;background:var(--panel2);border:1px dashed var(--border);border-radius:8px;padding:12px;color:var(--muted);font-size:12px;line-height:1.5;}
+  .unavail b{color:var(--text);}
+  .sum-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px;}
+  .chip{background:var(--panel2);border:1px solid var(--border);border-radius:8px;padding:6px 12px;min-width:110px;}
+  .chip b{display:block;font-size:18px;line-height:1.2;}
+  .chip span{font-size:11px;color:var(--muted);}
+
+  dialog{background:var(--panel);color:var(--text);border:1px solid var(--border);border-radius:12px;padding:20px;max-width:340px;width:90%;}
+  dialog::backdrop{background:rgba(0,0,0,.6);}
+  dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;}
+  dialog input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-size:14px;font-family:inherit;}
+  .err{color:var(--danger);font-size:12px;margin-top:8px;min-height:16px;}
+  footer{padding:16px 20px;text-align:center;font-size:11px;color:var(--muted);border-top:1px solid var(--border);}
 </style>
 </head>
 <body>
-<header class="top">
-  <div class="l1">
-    <h1>GH-Dashboard</h1>
-    <span class="sub">VPOS lifecycle &middot; Junction City Ranch greenhouse</span>
-    <span class="pill" id="state"><span class="dot snap"></span><span id="stateTxt">Snapshot</span></span>
-    <button class="btn primary" id="btnRefresh">Refresh</button>
-    <button class="btn" id="btnDemo">Sample view</button>
-    <button class="btn" id="btnOut">Sign out</button>
+
+<header class="topbar">
+  <div class="brand">
+    <div class="badge">GH</div>
+    <div>
+      <h1>GH Lifecycle Dashboard</h1>
+      <div class="sub">VPOS greenhouse · read-only</div>
+    </div>
+  </div>
+  <div class="status-block">
+    <span class="sync-dot" id="syncDot"></span>
+    <span id="syncLabel">Connecting…</span>
+    <button class="refresh-btn" id="refreshBtn" title="Refresh now" type="button"><span class="ricon">&#8635;</span></button>
+    <span id="todayLabel"></span>
+    <button class="btn secondary" id="btnOut" type="button" hidden>Sign out</button>
   </div>
 </header>
+<div id="msg" role="status"></div>
 
+<main>
+  <div id="app"><div class="empty">Sign in as a manager to see the greenhouse lifecycle.</div></div>
+  <div class="note" id="sourceNote"></div>
+</main>
 
-<div class="msg" id="msg" hidden></div>
+<dialog id="loginDlg">
+  <h2 style="font-size:15px;margin:0 0 4px;">Manager sign-in</h2>
+  <div style="font-size:12px;color:var(--muted);">Managers, founders and owners can view this dashboard.</div>
+  <label for="liId">Worker ID</label><input id="liId" autocapitalize="none" autocomplete="username">
+  <label for="liPin">PIN</label><input id="liPin" type="password" inputmode="numeric" maxlength="8" autocomplete="current-password">
+  <div class="err" id="liErr" role="alert"></div>
+  <div style="display:flex;gap:8px;margin-top:12px;"><button class="btn" id="liGo" type="button">Sign in</button></div>
+</dialog>
 
-<div class="conn" id="signin" hidden>
-  <form id="lf" autocomplete="off">
-    <label>Worker ID<input id="lid" autocapitalize="none" autocorrect="off" required></label>
-    <label>PIN<input id="lpin" type="password" inputmode="numeric" maxlength="8" required></label>
-    <button class="btn primary" id="lgo" type="submit">Sign in</button>
-    <span class="msg bad" id="lerr" role="alert"></span>
-  </form>
-</div>
-
-<main id="app"></main>
+<footer>Source: live VPOS-GH feed (action <code>dash</code>). Refreshes every minute while this tab is open.</footer>
 
 <script>
 /* ======================================================================
-   GH-Dashboard: read-only, personal sign-in. Live data comes from the 'dash' action of Code_GH.gs.
-   Snapshot = the planned 2027 cohorts exported from VPOS-GH. Sample = labelled, illustrative activity.
+   GH Lifecycle Dashboard. Read-only. Data: the 'dash' action of Code_GH.gs.
+   Sign-in: 'login' with app 'gh_dashboard'. Token lives in this tab only.
    ====================================================================== */
-/* GCAL:START - shared production calendars (Propagation / Planting / Harvest). Same block lives in gh_ranch_aab.html and gh_dashboard.html. */
-const GCAL=(()=>{
-const CALS={
- prop:{name:'Propagation',blurb:'Nursery sowing and harden-off',c:'#2E7D32',types:['sow','harden'],main:['sow','harden']},
- plant:{name:'Planting',blurb:'Transplants out to beds, and crops that go straight into the bed (seed, slips, cuttings, crowns)',c:'#1F6FB2',types:['plant','direct'],main:['plant','direct']},
- harv:{name:'Harvest',blurb:'First-harvest windows',c:'#B3571B',types:['ready','close'],main:['ready']}};
-const TY={
- sow:{l:'Sow in nursery',s:'Sow',p:'nursery sowings',c:'#2E7D32'},
- harden:{l:'Start harden-off',s:'Harden',p:'harden-offs',c:'#8F5F00'},
- plant:{l:'Plant out',s:'Plant',p:'plant-outs',c:'#1F6FB2'},
- direct:{l:'Direct to bed',s:'Direct',p:'direct plantings',c:'#5B3FA8'},
- ready:{l:'Harvest window opens',s:'Harvest',p:'windows opening',c:'#B3571B'},
- close:{l:'Harvest window closes',s:'Last day',p:'windows closing',c:'#7A3E14'}};
-const ORDER=Object.keys(TY),CALKEYS=Object.keys(CALS);
-const calOf=t=>CALKEYS.find(k=>CALS[k].types.includes(t));
-const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const add=(s,n)=>{const x=new Date(s+'T00:00:00Z');x.setUTCDate(x.getUTCDate()+n);return x.toISOString().slice(0,10)};
-const fmt=(s,o)=>s?new Date(s+'T00:00:00Z').toLocaleDateString('en-US',Object.assign({month:'short',day:'numeric',year:'numeric',timeZone:'UTC'},o||{})):'-';
-const wkStart=s=>add(s,-new Date(s+'T00:00:00Z').getUTCDay());
-const shiftM=(m,k)=>new Date(Date.UTC(+m.slice(0,4),+m.slice(5,7)-1+k,1)).toISOString().slice(0,7);
-const waveOf=e=>e.wave||((String(e.id||'').match(/W(\d+)$/)||[])[1]|0)||0;
-const uniq=a=>[...new Set(a.filter(Boolean))];
-const defBay=b=>String(b||'').split('-').slice(0,2).join('-');
-
-function create(cfg){
- const st={tab:null,bay:'ALL',t:{}},today=()=>cfg.today(),bayOf=cfg.bayOf||defBay;
- let host=null,focus=null;
- const ts=k=>st.t[k]||(st.t[k]={view:'month',mon:null,day:'',range:null,off:k=='harv'?{close:true}:{}});
- const late=e=>!e.done&&(e.t=='sow'||e.t=='harden'||e.t=='plant'||e.t=='direct')&&e.d<today();
- const nowOpen=e=>e.t=='ready'&&!e.done&&e.d<=today()&&(!e.he||e.he>=today());
- const missed=e=>e.t=='ready'&&!e.done&&e.he&&e.he<today();
- const evAll=()=>(cfg.events()||[]).filter(e=>e&&e.d&&TY[e.t]&&(st.bay=='ALL'||bayOf(e.bed)==st.bay));
- const evCal=(all,k)=>all.filter(e=>calOf(e.t)==k);
- const vis=(evs,T)=>evs.filter(e=>!T.off[e.t]);
- const sorter=(a,b)=>a.d<b.d?-1:a.d>b.d?1:ORDER.indexOf(a.t)-ORDER.indexOf(b.t)||(a.crop<b.crop?-1:a.crop>b.crop?1:waveOf(a)-waveOf(b));
- function groups(evs){const m={},o=[];evs.slice().sort(sorter).forEach(e=>{const k=e.d+'|'+e.t+'|'+e.crop;if(!m[k]){m[k]=[];o.push(m[k])}m[k].push(e)});return o}
-
- /* ---- which range / month to open on ---- */
- function ranges(k,evs){const t=today(),r=[],o=evs.filter(late).length,n=evs.filter(nowOpen).length;
-  const up=lim=>evs.filter(e=>e.d>=t&&e.d<=lim);
-  if(k=='harv'&&n)r.push(['now','Open now',n]);if(k!='harv'&&o)r.push(['over','Overdue',o]);
-  r.push(['14','Next 14 days',up(add(t,14)).length],['30','Next 30 days',up(add(t,30)).length],['90','Next 90 days',up(add(t,90)).length],['all','All upcoming',up('9999-12-31').length],['past','Last 30 days',evs.filter(e=>e.d<t&&e.d>=add(t,-30)).length]);return r}
- function rangeEvs(T,evs){const t=today(),r=T.range;
-  if(r=='over')return evs.filter(late);if(r=='now')return evs.filter(nowOpen);
-  if(r=='past')return evs.filter(e=>e.d<t&&e.d>=add(t,-30));
-  const lim=r=='all'?'9999-12-31':add(t,+r);return evs.filter(e=>e.d>=t&&e.d<=lim)}
- function initTab(k,evs){const T=ts(k),t=today();
-  if(!T.range){const rs=ranges(k,evs);T.range=(rs.find(x=>x[0]=='over'||x[0]=='now')||rs.find(x=>['30','90','all'].includes(x[0])&&x[2]>0)||rs[1])[0]}
-  if(!T.mon){const tm=t.slice(0,7),ms=uniq(evs.map(e=>e.d.slice(0,7))).sort();T.mon=ms.includes(tm)?tm:(ms.find(m=>m>tm)||ms[ms.length-1]||tm)}
-  const inM=evs.filter(e=>e.d.slice(0,7)==T.mon).map(e=>e.d).sort();
-  if(!T.day||T.day.slice(0,7)!=T.mon)T.day=t.slice(0,7)==T.mon?t:(inM[0]||T.mon+'-01')}
- function pickTab(all){const t=today(),w=add(t,7);
-  for(const k of CALKEYS)if(evCal(all,k).some(e=>late(e)||nowOpen(e)))return k;
-  for(const k of CALKEYS)if(evCal(all,k).some(e=>!e.done&&CALS[k].main.includes(e.t)&&e.d>=t&&e.d<=w))return k;
-  for(const k of CALKEYS)if(evCal(all,k).some(e=>!e.done&&e.d>=t))return k;return'prop'}
-
- /* ---- rendering pieces ---- */
- function tabs(all){const t=today(),w=add(t,7);
-  return `<div class="gctabs" role="tablist" aria-label="Production calendars">${CALKEYS.map(k=>{const c=CALS[k],ev=evCal(all,k),main=ev.filter(e=>c.main.includes(e.t)&&!e.done),o=ev.filter(late).length,n=ev.filter(nowOpen).length,wk=main.filter(e=>e.d>=t&&e.d<=w).length,nx=main.filter(e=>e.d>=t).sort(sorter)[0];
-   const sub=k=='harv'&&n?n+' open now':wk?wk+' in next 7 days':nx?'Next: '+fmt(nx.d,{year:undefined}):ev.length?'All done':'Nothing scheduled';
-   return `<button class="gctab" role="tab" aria-selected="${st.tab==k}" data-g="tab" data-v="${k}" style="--tc:${c.c}"><b>${c.name}</b><span class="gcsub">${esc(sub)}</span>${o?`<i class="gcbad">${o} overdue</i>`:''}</button>`}).join('')}</div>`}
- function toolbar(k,T,evs){const c=CALS[k];
-  const view=`<span class="gcseg" role="group" aria-label="View"><button data-g="view" data-v="month" class="${T.view=='month'?'on':''}" aria-pressed="${T.view=='month'}">Month</button><button data-g="view" data-v="list" class="${T.view=='list'?'on':''}" aria-pressed="${T.view=='list'}">Agenda</button></span>`;
-  const chips=c.types.map(t=>`<button class="gcchip ${T.off[t]?'':'on'}" data-g="ty" data-v="${t}" aria-pressed="${!T.off[t]}" style="${T.off[t]?'':`background:${TY[t].c}`}">${TY[t].l}</button>`).join('');
-  const bl=typeof cfg.bays=='function'?cfg.bays():cfg.bays,bays=bl&&bl.length>1?`<select class="gcsel" id="gc-bay" aria-label="Bay"><option value="ALL">All bays</option>${bl.map(b=>`<option value="${esc(b[0])}" ${st.bay==b[0]?'selected':''}>${esc(b[1])}</option>`).join('')}</select>`:'';
-  return `<div class="gctb">${view}${chips}${bays}<span class="gcsp"></span><button class="gcbtn" data-g="csv">Download CSV</button>${cfg.print?'<button class="gcbtn" data-g="print">Print</button>':''}</div>`}
- function banners(k,evs){let h='';const o=evs.filter(late).length,n=evs.filter(nowOpen).length,m=evs.filter(missed).length;
-  if(o)h+=`<div class="gcbn bad"><span><b>${o}</b> ${k=='prop'?'nursery task'+(o==1?' is':'s are'):'planting'+(o==1?' is':'s are')} overdue.</span><button class="gcbtn" data-g="goto" data-v="over">Show overdue</button></div>`;
-  if(n)h+=`<div class="gcbn ok"><span><b>${n}</b> cohort${n==1?' is':'s are'} inside the harvest window right now.</span><button class="gcbtn" data-g="goto" data-v="now">Show open now</button></div>`;
-  if(m)h+=`<div class="gcbn bad"><span><b>${m}</b> cohort${m==1?' has':'s have'} passed the end of the harvest window without being marked complete.</span></div>`;
-  return h}
- const flags=e=>(late(e)?'<span class="gctag" style="background:#B3261E">Overdue</span>':'')+(nowOpen(e)?'<span class="gctag" style="background:#2E7D32">Open now</span>':'')+(missed(e)?'<span class="gctag" style="background:#B3261E">Window passed</span>':'')+(e.done&&!missed(e)?'<span class="gctag" style="background:#7C8B98">Done</span>':'')+(e.proposed?'<span class="gctag" style="background:#E0A526;color:#12201a">Proposed</span>':'');
- function meta(e){const bed=e.bed?'Bed '+esc(e.bed):'Bed TBD',p=[];
-  if(e.t=='sow'){p.push('plant out '+fmt(e.dob));if(e.hard&&e.hard!=e.dob)p.push('harden-off '+fmt(e.hard))}
-  else if(e.t=='harden'){p.push('plant out '+fmt(e.dob));if(e.sow)p.push('sown '+fmt(e.sow))}
-  else if(e.t=='plant'){p.push(e.sow?'sown in nursery '+fmt(e.sow):'');if(e.hs)p.push('harvest opens '+fmt(e.hs))}
-  else if(e.t=='direct'){p.push('no nursery');if(e.hs)p.push('harvest opens '+fmt(e.hs))}
-  else{p.push('window '+fmt(e.hs)+(e.he&&e.he!=e.hs?' to '+fmt(e.he):''));p.push((e.done?'planted ':'planting ')+fmt(e.dob))}
-  return [bed].concat(p.filter(Boolean)).join(' &middot; ')}
- function row(g,exp,showDate){const e=g[0],n=g.length,ws=uniq(g.map(x=>waveOf(x)?'W'+waveOf(x):'')),beds=uniq(g.map(x=>x.bed));
-  const who=`<b>${esc(e.crop)}</b>${n==1?(ws[0]?' '+ws[0]:''):' <span class="gcx">&times;'+n+(ws.length?' ('+ws.join(', ')+')':'')+'</span>'}`;
-  const m=n==1?esc(e.id)+' &middot; '+meta(e):(beds.length?'Beds: '+esc(beds.slice(0,6).join(', '))+(beds.length>6?' +'+(beds.length-6)+' more':''):'Beds TBD')+(exp?'':' &middot; open the day for details');
-  const sub=exp&&n>1?g.map(x=>`<div class="gcm">${esc(x.id)} &middot; ${meta(x)}</div>`).join(''):'';
-  return `<div class="gcr${showDate?'':' nd'}">${showDate?`<div class="gcrd"><b>${fmt(e.d,{weekday:'short',month:'short',day:'numeric',year:undefined})}</b><span>${e.d.slice(0,4)}</span></div>`:''}<div><span class="gctag" style="background:${TY[e.t].c}">${TY[e.t].l}</span>${who} ${flags(e)}<div class="gcm">${m}</div>${sub}</div></div>`}
-
- /* ---- month view ---- */
- function month(k,T,evs,all){const f=vis(evs,T),by={};f.forEach(e=>(by[e.d]=by[e.d]||[]).push(e));
-  const y=+T.mon.slice(0,4),mo=+T.mon.slice(5,7)-1,first=new Date(Date.UTC(y,mo,1)),lead=first.getUTCDay(),dim=new Date(Date.UTC(y,mo+1,0)).getUTCDate(),weeks=Math.ceil((lead+dim)/7),t=today();
-  const title=first.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'}),inM=f.filter(e=>e.d.slice(0,7)==T.mon);
-  const sum=CALS[k].types.filter(x=>!T.off[x]).map(x=>{const n=inM.filter(e=>e.t==x).length;return n+' '+TY[x].p}).join(' &middot; ');
-  let h=`<div class="gcnav"><div class="gcrow"><button class="gcbtn" data-g="prev" aria-label="Previous month">&lsaquo;</button><b class="gcttl" aria-live="polite">${title}</b><button class="gcbtn" data-g="next" aria-label="Next month">&rsaquo;</button><button class="gcbtn" data-g="today">Today</button><input type="month" class="gcsel" id="gc-mon" value="${T.mon}" aria-label="Jump to month"></div><div class="gcmu">${sum}</div></div>`;
-  h+=`<div class="gcg" role="grid" aria-label="${title}">${['Sun','Mon','Tue','Wed','Thu','Fri','Sat'].map(x=>`<div class="gcgh" role="columnheader">${x}</div>`).join('')}`;
-  for(let i=0;i<weeks*7;i++){const n=i-lead+1;if(n<1||n>dim){h+='<div class="gccell out"></div>';continue}
-   const ds=T.mon+'-'+String(n).padStart(2,'0'),gs=groups(by[ds]||[]),cnt=(by[ds]||[]).length;
-   h+=`<button class="gccell${ds==t?' today':''}${ds==T.day?' sel':''}" data-g="day" data-v="${ds}" role="gridcell" aria-label="${fmt(ds)}, ${cnt} event${cnt==1?'':'s'}"><span class="gcn">${n}</span>${gs.slice(0,2).map(g=>{const e=g[0],lt=g.some(late),dn=g.every(x=>x.done);return `<span class="gcch${lt?' late':''}${dn?' done':''}" style="background:${TY[e.t].c}">${lt?'! ':''}${TY[e.t].s} ${esc(e.crop)}${g.length>1?' &times;'+g.length:waveOf(e)?' W'+waveOf(e):''}</span>`}).join('')}${gs.length>2?`<span class="gcmore">+${gs.length-2} more</span>`:''}<span class="gcdots">${gs.slice(0,6).map(g=>`<i style="background:${TY[g[0].t].c}"></i>`).join('')}</span></button>`}
-  h+='</div>';
-  const de=groups(by[T.day]||[]);
-  h+=`<div class="gcdet"><b>${fmt(T.day,{weekday:'long'})}</b>${T.day==t?' <span class="gctag" style="background:#2E7D32">Today</span>':''}${de.length?de.map(g=>row(g,true,false)).join(''):'<div class="gcm" style="margin-top:6px">Nothing scheduled on this day.</div>'}</div>`;
-  return h}
-
- /* ---- agenda view ---- */
- function agenda(k,T,evs){const rs=ranges(k,evs);if(!rs.some(x=>x[0]==T.range))T.range=rs[1][0];
-  const chips=rs.map(r=>`<button class="gcchip ${T.range==r[0]?'on':''}" data-g="range" data-v="${r[0]}" aria-pressed="${T.range==r[0]}" style="${T.range==r[0]?`background:${CALS[k].c}`:''}">${r[1]} (${r[2]})</button>`).join('');
-  const list=rangeEvs(T,vis(evs,T));let wk='',h='';
-  groups(list).forEach(g=>{const w=wkStart(g[0].d);if(w!=wk){wk=w;h+=`<div class="gcwk">Week of ${fmt(w)}</div>`}h+=row(g,false,true)});
-  return `<div class="gctb">${chips}</div>`+(h||'<div class="gcem">Nothing in this range. Try <b>All upcoming</b>.</div>')}
-
- function render(){if(!host)return;const all=evAll();
-  if(!all.length){host.innerHTML=`<div class="gcal"><div class="gcem">No dated cohorts yet. Calendars fill in as soon as planting dates are available.</div></div>`;return}
-  if(!st.tab)st.tab=pickTab(all);const k=st.tab,T=ts(k),evs=evCal(all,k);initTab(k,evs);
-  let body;try{body=banners(k,evs)+(T.view=='month'?month(k,T,evs,all):agenda(k,T,evs))}catch(err){console.error(err);body=`<div class="gcbn bad">The calendar could not be drawn: ${esc(err.message)}</div>`}
-  host.innerHTML=`<div class="gcal" style="--tc:${CALS[k].c}">${tabs(all)}<div class="gcblurb">${esc(CALS[k].blurb)}</div>${toolbar(k,T,evs)}${body}${cfg.note?`<div class="gcnote">${cfg.note()}</div>`:''}</div>`;
-  if(focus){const q=focus.id?'#'+focus.id:'[data-g="'+focus.a+'"]'+(focus.v?'[data-v="'+focus.v+'"]':''),n=host.querySelector(q);if(n)try{n.focus({preventScroll:true})}catch(e){}focus=null}}
-
- function csv(){const all=evAll(),k=st.tab||'prop',q=v=>'"'+String(v==null?'':v).replace(/"/g,'""')+'"',rows=evCal(all,k).slice().sort(sorter);
-  const lines=[['Calendar','Date','Event','Crop','Wave','Cohort','Bed','Status'].map(q).join(',')];
-  rows.forEach(e=>lines.push([CALS[k].name,e.d,TY[e.t].l,e.crop,waveOf(e)||'',e.id,e.bed,late(e)?'Overdue':nowOpen(e)?'Open now':e.done?'Done':e.proposed?'Proposed':'Scheduled'].map(q).join(',')));
-  const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([lines.join('\n')],{type:'text/csv'}));a.download=CALS[k].name.toLowerCase()+'_calendar_'+today()+'.csv';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)}
-
- function onClick(ev){const n=ev.target.closest('[data-g]');if(!n||!host||!host.contains(n))return;const a=n.dataset.g,v=n.dataset.v;
-  if(a=='csv'){csv();return}if(a=='print'){window.print();return}
-  const k=st.tab,T=ts(k);focus={a,v};
-  if(a=='tab'){st.tab=v}else if(a=='view'){T.view=v}else if(a=='ty'){T.off[v]=!T.off[v]}
-  else if(a=='prev'){T.mon=shiftM(T.mon,-1);T.day=''}else if(a=='next'){T.mon=shiftM(T.mon,1);T.day=''}
-  else if(a=='today'){T.mon=today().slice(0,7);T.day=today()}else if(a=='day'){T.day=v}
-  else if(a=='range'){T.range=v}else if(a=='goto'){T.view='list';T.range=v;focus=null}
-  render()}
- function onChange(ev){const t=ev.target;if(!host||!host.contains(t))return;
-  if(t.id=='gc-bay'){st.bay=t.value;Object.keys(st.t).forEach(k=>{st.t[k].range=null;st.t[k].mon=null;st.t[k].day=''});focus={id:'gc-bay'};render()}
-  else if(t.id=='gc-mon'&&/^\d{4}-\d{2}$/.test(t.value)){const T=ts(st.tab);T.mon=t.value;T.day='';focus={id:'gc-mon'};render()}}
- return{mount(el){host=el;el.addEventListener('click',onClick);el.addEventListener('change',onChange);render()},render,reset(){st.tab=null;st.t={}}}
-}
-return{create}
-})();
-/* GCAL:END */
-
-const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxbukcrEuHnzMVhf6j3BEjOCo-GR_h3oq6RRMTVqNki0eXf1imSWwXyKX3s1S-SndVXsA/exec';   // the NEW GH deployment's /exec URL
-let TOKEN = (() => { try { return sessionStorage.getItem('ghd.token') || ''; } catch (e) { return ''; } })();   // this tab only
-const SNAPSHOT = {"beds":[{"id":"GH-1-R01","bay":"GH-1","bayName":"Greenhouse Bay 1","zone":"Cold Climate Zone","len":288,"ok":true},{"id":"GH-1-R02","bay":"GH-1","bayName":"Greenhouse Bay 1","zone":"Cold Climate Zone","len":288,"ok":true},{"id":"GH-1-R03","bay":"GH-1","bayName":"Greenhouse Bay 1","zone":"Cold Climate Zone","len":288,"ok":true},{"id":"GH-1-R04","bay":"GH-1","bayName":"Greenhouse Bay 1","zone":"Cold Climate Zone","len":288,"ok":true},{"id":"GH-1-R05","bay":"GH-1","bayName":"Greenhouse Bay 1","zone":"Cold Climate Zone","len":288,"ok":true},{"id":"GH-2-B01","bay":"GH-2","bayName":"Greenhouse Bay 2","zone":"Temperate Commercial Canopy","len":288,"ok":true},{"id":"GH-2-B02","bay":"GH-2","bayName":"Greenhouse Bay 2","zone":"Temperate Commercial Canopy","len":288,"ok":true},{"id":"GH-2-B03","bay":"GH-2","bayName":"Greenhouse Bay 2","zone":"Temperate Commercial Canopy","len":288,"ok":true},{"id":"GH-2-B04","bay":"GH-2","bayName":"Greenhouse Bay 2","zone":"Temperate Commercial Canopy","len":288,"ok":true},{"id":"GH-2-B05","bay":"GH-2","bayName":"Greenhouse Bay 2","zone":"Temperate Commercial Canopy","len":288,"ok":true},{"id":"GH-2-B06","bay":"GH-2","bayName":"Greenhouse Bay 2","zone":"Temperate Commercial Canopy","len":288,"ok":true},{"id":"GH-2-B07","bay":"GH-2","bayName":"Greenhouse Bay 2","zone":"Temperate Commercial Canopy","len":288,"ok":true},{"id":"GH-2-B08","bay":"GH-2","bayName":"Greenhouse Bay 2","zone":"Temperate Commercial Canopy","len":288,"ok":true},{"id":"GH-3-B01","bay":"GH-3","bayName":"Greenhouse Bay 3","zone":"Indigenous Specialty Canopy","len":288,"ok":true},{"id":"GH-3-B02","bay":"GH-3","bayName":"Greenhouse Bay 3","zone":"Indigenous Specialty Canopy","len":288,"ok":true},{"id":"GH-3-B03","bay":"GH-3","bayName":"Greenhouse Bay 3","zone":"Indigenous Specialty Canopy","len":288,"ok":true},{"id":"GH-3-B04","bay":"GH-3","bayName":"Greenhouse Bay 3","zone":"Indigenous Specialty Canopy","len":288,"ok":true},{"id":"GH-3-B05","bay":"GH-3","bayName":"Greenhouse Bay 3","zone":"Indigenous Specialty Canopy","len":288,"ok":true},{"id":"GH-3-B06","bay":"GH-3","bayName":"Greenhouse Bay 3","zone":"Indigenous Specialty Canopy","len":288,"ok":true},{"id":"GH-3-B07","bay":"GH-3","bayName":"Greenhouse Bay 3","zone":"Indigenous Specialty Canopy","len":288,"ok":true},{"id":"GH-3-B08","bay":"GH-3","bayName":"Greenhouse Bay 3","zone":"Indigenous Specialty Canopy","len":288,"ok":true},{"id":"GH-4-G01","bay":"GH-4","bayName":"Greenhouse Bay 4","zone":"Tropical High-Wire House","len":288,"ok":true},{"id":"GH-4-G02","bay":"GH-4","bayName":"Greenhouse Bay 4","zone":"Tropical High-Wire House","len":288,"ok":true},{"id":"GH-4-G03","bay":"GH-4","bayName":"Greenhouse Bay 4","zone":"Tropical High-Wire House","len":288,"ok":true},{"id":"GH-4-G04","bay":"GH-4","bayName":"Greenhouse Bay 4","zone":"Tropical High-Wire House","len":288,"ok":true},{"id":"GH-4-G05","bay":"GH-4","bayName":"Greenhouse Bay 4","zone":"Tropical High-Wire House","len":288,"ok":true}],"cohorts":[{"id":"ASP-GH-2027-W01","cropId":"ASP-GH","crop":"Asparagus","wave":1,"bed":"","recBed":"GH-1-R01","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-02-15","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":730,"hmax":730,"exc":"","notes":""},{"id":"ASP-GH-2027-W02","cropId":"ASP-GH","crop":"Asparagus","wave":2,"bed":"","recBed":"GH-1-R01","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-03-01","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":730,"hmax":730,"exc":"","notes":""},{"id":"ASP-GH-2027-W03","cropId":"ASP-GH","crop":"Asparagus","wave":3,"bed":"","recBed":"GH-1-R01","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-03-15","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":730,"hmax":730,"exc":"","notes":""},{"id":"ONI-GH-2027-W01","cropId":"ONI-GH","crop":"Onions","wave":1,"bed":"","recBed":"GH-1-R03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-07","dob":"","dl":"Planting date","hs":"","he":"","lead":91,"hmin":90,"hmax":120,"exc":"","notes":""},{"id":"AMG-GH-2027-W01","cropId":"AMG-GH","crop":"Amaranth Grain","wave":1,"bed":"","recBed":"GH-4-G02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-12","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":90,"hmax":120,"exc":"","notes":""},{"id":"CPG-GH-2027-W01","cropId":"CPG-GH","crop":"Cowpea Grain","wave":1,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-12","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":90,"hmax":120,"exc":"","notes":""},{"id":"EGG-GH-2027-W01","cropId":"EGG-GH","crop":"Eggplant","wave":1,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-12","dob":"","dl":"Planting date","hs":"","he":"","lead":75,"hmin":70,"hmax":85,"exc":"","notes":""},{"id":"TOM-GH-2027-W01","cropId":"TOM-GH","crop":"Tomatoes","wave":1,"bed":"","recBed":"GH-4-G02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-12","dob":"","dl":"Planting date","hs":"","he":"","lead":75,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"BEL-GH-2027-W01","cropId":"BEL-GH","crop":"Bell Pepper","wave":1,"bed":"","recBed":"GH-4-G04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-17","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":65,"hmax":75,"exc":"","notes":""},{"id":"CPL-GH-2027-W01","cropId":"CPL-GH","crop":"Cowpea Leaves","wave":1,"bed":"","recBed":"GH-3-B06","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-17","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":40,"hmax":60,"exc":"","notes":""},{"id":"ONI-GH-2027-W02","cropId":"ONI-GH","crop":"Onions","wave":2,"bed":"","recBed":"GH-1-R03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-21","dob":"","dl":"Planting date","hs":"","he":"","lead":91,"hmin":90,"hmax":120,"exc":"","notes":""},{"id":"SP-GH-2027-W01","cropId":"SP-GH","crop":"Sweet Potatoes","wave":1,"bed":"","recBed":"GH-1-R02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-22","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":100,"hmax":120,"exc":"","notes":""},{"id":"SPD-GH-2027-W01","cropId":"SPD-GH","crop":"Spider Plant","wave":1,"bed":"","recBed":"GH-3-B07","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-22","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":30,"hmax":50,"exc":"","notes":""},{"id":"UGW-GH-2027-W01","cropId":"UGW-GH","crop":"Ugwu","wave":1,"bed":"","recBed":"GH-3-B02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-22","dob":"","dl":"Planting date","hs":"","he":"","lead":63,"hmin":60,"hmax":90,"exc":"","notes":""},{"id":"AMG-GH-2027-W02","cropId":"AMG-GH","crop":"Amaranth Grain","wave":2,"bed":"","recBed":"GH-4-G02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-26","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":90,"hmax":120,"exc":"","notes":""},{"id":"CPG-GH-2027-W02","cropId":"CPG-GH","crop":"Cowpea Grain","wave":2,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-26","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":90,"hmax":120,"exc":"","notes":""},{"id":"EGG-GH-2027-W02","cropId":"EGG-GH","crop":"Eggplant","wave":2,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-26","dob":"","dl":"Planting date","hs":"","he":"","lead":75,"hmin":70,"hmax":85,"exc":"","notes":""},{"id":"TOM-GH-2027-W02","cropId":"TOM-GH","crop":"Tomatoes","wave":2,"bed":"","recBed":"GH-4-G02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-26","dob":"","dl":"Planting date","hs":"","he":"","lead":75,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"AFE-GH-2027-W01","cropId":"AFE-GH","crop":"African Eggplant","wave":1,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-29","dob":"","dl":"Planting date","hs":"","he":"","lead":78,"hmin":75,"hmax":90,"exc":"","notes":""},{"id":"BEC-GH-2027-W01","cropId":"BEC-GH","crop":"Bird\u2019s Eye Chili","wave":1,"bed":"","recBed":"GH-4-G05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-29","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":75,"hmax":85,"exc":"","notes":""},{"id":"HAB-GH-2027-W01","cropId":"HAB-GH","crop":"Habanero","wave":1,"bed":"","recBed":"GH-4-G05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-29","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":80,"hmax":90,"exc":"","notes":""},{"id":"OKR-GH-2027-W01","cropId":"OKR-GH","crop":"Okra","wave":1,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-29","dob":"","dl":"Planting date","hs":"","he":"","lead":43,"hmin":55,"hmax":75,"exc":"","notes":""},{"id":"SB-GH-2027-W01","cropId":"SB-GH","crop":"Scotch Bonnet","wave":1,"bed":"","recBed":"GH-4-G05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-06-29","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":80,"hmax":90,"exc":"","notes":""},{"id":"BEL-GH-2027-W02","cropId":"BEL-GH","crop":"Bell Pepper","wave":2,"bed":"","recBed":"GH-4-G04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-01","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":65,"hmax":75,"exc":"","notes":""},{"id":"CPL-GH-2027-W02","cropId":"CPL-GH","crop":"Cowpea Leaves","wave":2,"bed":"","recBed":"GH-3-B06","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-01","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":40,"hmax":60,"exc":"","notes":""},{"id":"MCH-GH-2027-W01","cropId":"MCH-GH","crop":"Mchicha","wave":1,"bed":"","recBed":"GH-3-B05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-01","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":30,"hmax":45,"exc":"","notes":""},{"id":"BET-GH-2027-W01","cropId":"BET-GH","crop":"Beets","wave":1,"bed":"","recBed":"GH-1-R04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-05","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":55,"hmax":70,"exc":"","notes":""},{"id":"ONI-GH-2027-W03","cropId":"ONI-GH","crop":"Onions","wave":3,"bed":"","recBed":"GH-1-R03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-05","dob":"","dl":"Planting date","hs":"","he":"","lead":91,"hmin":90,"hmax":120,"exc":"","notes":""},{"id":"SP-GH-2027-W02","cropId":"SP-GH","crop":"Sweet Potatoes","wave":2,"bed":"","recBed":"GH-1-R02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-06","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":100,"hmax":120,"exc":"","notes":""},{"id":"SPD-GH-2027-W02","cropId":"SPD-GH","crop":"Spider Plant","wave":2,"bed":"","recBed":"GH-3-B08","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-06","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":30,"hmax":50,"exc":"","notes":""},{"id":"UGW-GH-2027-W02","cropId":"UGW-GH","crop":"Ugwu","wave":2,"bed":"","recBed":"GH-3-B03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-06","dob":"","dl":"Planting date","hs":"","he":"","lead":63,"hmin":60,"hmax":90,"exc":"","notes":""},{"id":"CAB-GH-2027-W01","cropId":"CAB-GH","crop":"Cabbage","wave":1,"bed":"","recBed":"GH-1-R05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-08","dob":"","dl":"Planting date","hs":"","he":"","lead":53,"hmin":70,"hmax":90,"exc":"","notes":""},{"id":"AMG-GH-2027-W03","cropId":"AMG-GH","crop":"Amaranth Grain","wave":3,"bed":"","recBed":"GH-4-G02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-10","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":90,"hmax":120,"exc":"","notes":""},{"id":"CPG-GH-2027-W03","cropId":"CPG-GH","crop":"Cowpea Grain","wave":3,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-10","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":90,"hmax":120,"exc":"","notes":""},{"id":"CUC-GH-2027-W01","cropId":"CUC-GH","crop":"Cucumber","wave":1,"bed":"","recBed":"GH-4-G02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-10","dob":"","dl":"Planting date","hs":"","he":"","lead":29,"hmin":50,"hmax":65,"exc":"","notes":""},{"id":"EGG-GH-2027-W03","cropId":"EGG-GH","crop":"Eggplant","wave":3,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-10","dob":"","dl":"Planting date","hs":"","he":"","lead":75,"hmin":70,"hmax":85,"exc":"","notes":""},{"id":"PEP-GH-2027-W01","cropId":"PEP-GH","crop":"Peppers","wave":1,"bed":"","recBed":"GH-4-G04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-10","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":65,"hmax":75,"exc":"","notes":""},{"id":"TOM-GH-2027-W03","cropId":"TOM-GH","crop":"Tomatoes","wave":3,"bed":"","recBed":"GH-4-G02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-10","dob":"","dl":"Planting date","hs":"","he":"","lead":75,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"AFE-GH-2027-W02","cropId":"AFE-GH","crop":"African Eggplant","wave":2,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-13","dob":"","dl":"Planting date","hs":"","he":"","lead":78,"hmin":75,"hmax":90,"exc":"","notes":""},{"id":"BEC-GH-2027-W02","cropId":"BEC-GH","crop":"Bird\u2019s Eye Chili","wave":2,"bed":"","recBed":"GH-4-G05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-13","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":75,"hmax":85,"exc":"","notes":""},{"id":"HAB-GH-2027-W02","cropId":"HAB-GH","crop":"Habanero","wave":2,"bed":"","recBed":"GH-4-G05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-13","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":80,"hmax":90,"exc":"","notes":""},{"id":"OKR-GH-2027-W02","cropId":"OKR-GH","crop":"Okra","wave":2,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-13","dob":"","dl":"Planting date","hs":"","he":"","lead":43,"hmin":55,"hmax":75,"exc":"","notes":""},{"id":"SB-GH-2027-W02","cropId":"SB-GH","crop":"Scotch Bonnet","wave":2,"bed":"","recBed":"GH-4-G05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-13","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":80,"hmax":90,"exc":"","notes":""},{"id":"BEL-GH-2027-W03","cropId":"BEL-GH","crop":"Bell Pepper","wave":3,"bed":"","recBed":"GH-4-G04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-15","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":65,"hmax":75,"exc":"","notes":""},{"id":"CPL-GH-2027-W03","cropId":"CPL-GH","crop":"Cowpea Leaves","wave":3,"bed":"","recBed":"GH-3-B06","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-15","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":40,"hmax":60,"exc":"","notes":""},{"id":"MCH-GH-2027-W02","cropId":"MCH-GH","crop":"Mchicha","wave":2,"bed":"","recBed":"GH-3-B05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-15","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":30,"hmax":45,"exc":"","notes":""},{"id":"BET-GH-2027-W02","cropId":"BET-GH","crop":"Beets","wave":2,"bed":"","recBed":"GH-1-R04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-19","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":55,"hmax":70,"exc":"","notes":""},{"id":"CAR-GH-2027-W01","cropId":"CAR-GH","crop":"Carrots","wave":1,"bed":"","recBed":"GH-1-R04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-19","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":65,"hmax":80,"exc":"","notes":""},{"id":"SP-GH-2027-W03","cropId":"SP-GH","crop":"Sweet Potatoes","wave":3,"bed":"","recBed":"GH-1-R02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-20","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":100,"hmax":120,"exc":"","notes":""},{"id":"SPD-GH-2027-W03","cropId":"SPD-GH","crop":"Spider Plant","wave":3,"bed":"","recBed":"GH-3-B07","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-20","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":30,"hmax":50,"exc":"","notes":""},{"id":"UGW-GH-2027-W03","cropId":"UGW-GH","crop":"Ugwu","wave":3,"bed":"","recBed":"GH-3-B02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-20","dob":"","dl":"Planting date","hs":"","he":"","lead":63,"hmin":60,"hmax":90,"exc":"","notes":""},{"id":"CAB-GH-2027-W02","cropId":"CAB-GH","crop":"Cabbage","wave":2,"bed":"","recBed":"GH-1-R05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-22","dob":"","dl":"Planting date","hs":"","he":"","lead":53,"hmin":70,"hmax":90,"exc":"","notes":""},{"id":"CAU-GH-2027-W01","cropId":"CAU-GH","crop":"Cauliflower","wave":1,"bed":"","recBed":"GH-1-R05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-22","dob":"","dl":"Planting date","hs":"","he":"","lead":53,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"CUC-GH-2027-W02","cropId":"CUC-GH","crop":"Cucumber","wave":2,"bed":"","recBed":"GH-4-G02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-24","dob":"","dl":"Planting date","hs":"","he":"","lead":29,"hmin":50,"hmax":65,"exc":"","notes":""},{"id":"PEP-GH-2027-W02","cropId":"PEP-GH","crop":"Peppers","wave":2,"bed":"","recBed":"GH-4-G04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-24","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":65,"hmax":75,"exc":"","notes":""},{"id":"AFE-GH-2027-W03","cropId":"AFE-GH","crop":"African Eggplant","wave":3,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-27","dob":"","dl":"Planting date","hs":"","he":"","lead":78,"hmin":75,"hmax":90,"exc":"","notes":""},{"id":"BEC-GH-2027-W03","cropId":"BEC-GH","crop":"Bird\u2019s Eye Chili","wave":3,"bed":"","recBed":"GH-4-G05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-27","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":75,"hmax":85,"exc":"","notes":""},{"id":"HAB-GH-2027-W03","cropId":"HAB-GH","crop":"Habanero","wave":3,"bed":"","recBed":"GH-4-G05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-27","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":80,"hmax":90,"exc":"","notes":""},{"id":"OKR-GH-2027-W03","cropId":"OKR-GH","crop":"Okra","wave":3,"bed":"","recBed":"GH-4-G03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-27","dob":"","dl":"Planting date","hs":"","he":"","lead":43,"hmin":55,"hmax":75,"exc":"","notes":""},{"id":"SB-GH-2027-W03","cropId":"SB-GH","crop":"Scotch Bonnet","wave":3,"bed":"","recBed":"GH-4-G05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-27","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":80,"hmax":90,"exc":"","notes":""},{"id":"MCH-GH-2027-W03","cropId":"MCH-GH","crop":"Mchicha","wave":3,"bed":"","recBed":"GH-3-B05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-07-29","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":30,"hmax":45,"exc":"","notes":""},{"id":"BET-GH-2027-W03","cropId":"BET-GH","crop":"Beets","wave":3,"bed":"","recBed":"GH-1-R04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-02","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":55,"hmax":70,"exc":"","notes":""},{"id":"CAR-GH-2027-W02","cropId":"CAR-GH","crop":"Carrots","wave":2,"bed":"","recBed":"GH-1-R04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-02","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":65,"hmax":80,"exc":"","notes":""},{"id":"CAB-GH-2027-W03","cropId":"CAB-GH","crop":"Cabbage","wave":3,"bed":"","recBed":"GH-1-R05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-05","dob":"","dl":"Planting date","hs":"","he":"","lead":53,"hmin":70,"hmax":90,"exc":"","notes":""},{"id":"CAU-GH-2027-W02","cropId":"CAU-GH","crop":"Cauliflower","wave":2,"bed":"","recBed":"GH-1-R05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-05","dob":"","dl":"Planting date","hs":"","he":"","lead":53,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"CHD-GH-2027-W01","cropId":"CHD-GH","crop":"Swiss Chard","wave":1,"bed":"","recBed":"GH-2-B06","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-05","dob":"","dl":"Planting date","hs":"","he":"","lead":41,"hmin":45,"hmax":60,"exc":"","notes":""},{"id":"CUC-GH-2027-W03","cropId":"CUC-GH","crop":"Cucumber","wave":3,"bed":"","recBed":"GH-4-G02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-07","dob":"","dl":"Planting date","hs":"","he":"","lead":29,"hmin":50,"hmax":65,"exc":"","notes":""},{"id":"KAL-GH-2027-W01","cropId":"KAL-GH","crop":"Kale","wave":1,"bed":"","recBed":"GH-2-B04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-07","dob":"","dl":"Planting date","hs":"","he":"","lead":47,"hmin":55,"hmax":75,"exc":"","notes":""},{"id":"PEP-GH-2027-W03","cropId":"PEP-GH","crop":"Peppers","wave":3,"bed":"","recBed":"GH-4-G04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-07","dob":"","dl":"Planting date","hs":"","he":"","lead":84,"hmin":65,"hmax":75,"exc":"","notes":""},{"id":"CAR-GH-2027-W03","cropId":"CAR-GH","crop":"Carrots","wave":3,"bed":"","recBed":"GH-1-R04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-16","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":65,"hmax":80,"exc":"","notes":""},{"id":"CAU-GH-2027-W03","cropId":"CAU-GH","crop":"Cauliflower","wave":3,"bed":"","recBed":"GH-1-R05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-19","dob":"","dl":"Planting date","hs":"","he":"","lead":53,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"CHD-GH-2027-W02","cropId":"CHD-GH","crop":"Swiss Chard","wave":2,"bed":"","recBed":"GH-2-B06","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-19","dob":"","dl":"Planting date","hs":"","he":"","lead":41,"hmin":45,"hmax":60,"exc":"","notes":""},{"id":"KAL-GH-2027-W02","cropId":"KAL-GH","crop":"Kale","wave":2,"bed":"","recBed":"GH-2-B05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-21","dob":"","dl":"Planting date","hs":"","he":"","lead":47,"hmin":55,"hmax":75,"exc":"","notes":""},{"id":"COL-GH-2027-W01","cropId":"COL-GH","crop":"Collard Greens","wave":1,"bed":"","recBed":"GH-2-B07","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-26","dob":"","dl":"Planting date","hs":"","he":"","lead":46,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"SUK-GH-2027-W01","cropId":"SUK-GH","crop":"Sukuma Wiki","wave":1,"bed":"","recBed":"GH-3-B04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-08-26","dob":"","dl":"Planting date","hs":"","he":"","lead":39,"hmin":50,"hmax":70,"exc":"","notes":""},{"id":"CHD-GH-2027-W03","cropId":"CHD-GH","crop":"Swiss Chard","wave":3,"bed":"","recBed":"GH-2-B06","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-02","dob":"","dl":"Planting date","hs":"","he":"","lead":41,"hmin":45,"hmax":60,"exc":"","notes":""},{"id":"LET-GH-2027-W01","cropId":"LET-GH","crop":"Lettuce","wave":1,"bed":"","recBed":"GH-2-B01","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-02","dob":"","dl":"Planting date","hs":"","he":"","lead":40,"hmin":45,"hmax":60,"exc":"","notes":""},{"id":"KAL-GH-2027-W03","cropId":"KAL-GH","crop":"Kale","wave":3,"bed":"","recBed":"GH-2-B04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-04","dob":"","dl":"Planting date","hs":"","he":"","lead":47,"hmin":55,"hmax":75,"exc":"","notes":""},{"id":"COL-GH-2027-W02","cropId":"COL-GH","crop":"Collard Greens","wave":2,"bed":"","recBed":"GH-2-B07","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-09","dob":"","dl":"Planting date","hs":"","he":"","lead":46,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"SUK-GH-2027-W02","cropId":"SUK-GH","crop":"Sukuma Wiki","wave":2,"bed":"","recBed":"GH-3-B05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-09","dob":"","dl":"Planting date","hs":"","he":"","lead":39,"hmin":50,"hmax":70,"exc":"","notes":""},{"id":"MUS-GH-2027-W01","cropId":"MUS-GH","crop":"Mustard Greens","wave":1,"bed":"","recBed":"GH-2-B08","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-12","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":35,"hmax":45,"exc":"","notes":""},{"id":"BRO-GH-2027-W01","cropId":"BRO-GH","crop":"Broccoli","wave":1,"bed":"","recBed":"GH-1-R05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-13","dob":"","dl":"Planting date","hs":"","he":"","lead":53,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"LET-GH-2027-W02","cropId":"LET-GH","crop":"Lettuce","wave":2,"bed":"","recBed":"GH-2-B02","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-16","dob":"","dl":"Planting date","hs":"","he":"","lead":40,"hmin":45,"hmax":60,"exc":"","notes":""},{"id":"COL-GH-2027-W03","cropId":"COL-GH","crop":"Collard Greens","wave":3,"bed":"","recBed":"GH-2-B07","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-23","dob":"","dl":"Planting date","hs":"","he":"","lead":46,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"SUK-GH-2027-W03","cropId":"SUK-GH","crop":"Sukuma Wiki","wave":3,"bed":"","recBed":"GH-3-B04","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-23","dob":"","dl":"Planting date","hs":"","he":"","lead":39,"hmin":50,"hmax":70,"exc":"","notes":""},{"id":"MUS-GH-2027-W02","cropId":"MUS-GH","crop":"Mustard Greens","wave":2,"bed":"","recBed":"GH-2-B08","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-26","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":35,"hmax":45,"exc":"","notes":""},{"id":"BRO-GH-2027-W02","cropId":"BRO-GH","crop":"Broccoli","wave":2,"bed":"","recBed":"GH-1-R05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-27","dob":"","dl":"Planting date","hs":"","he":"","lead":53,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"SPI-GH-2027-W01","cropId":"SPI-GH","crop":"Spinach","wave":1,"bed":"","recBed":"GH-2-B03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-29","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":35,"hmax":45,"exc":"","notes":""},{"id":"LET-GH-2027-W03","cropId":"LET-GH","crop":"Lettuce","wave":3,"bed":"","recBed":"GH-2-B01","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-30","dob":"","dl":"Planting date","hs":"","he":"","lead":40,"hmin":45,"hmax":60,"exc":"","notes":""},{"id":"TUR-GH-2027-W01","cropId":"TUR-GH","crop":"Turnips","wave":1,"bed":"","recBed":"GH-1-R03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-09-30","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":40,"hmax":55,"exc":"","notes":""},{"id":"MUS-GH-2027-W03","cropId":"MUS-GH","crop":"Mustard Greens","wave":3,"bed":"","recBed":"GH-2-B08","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-10-10","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":35,"hmax":45,"exc":"","notes":""},{"id":"BRO-GH-2027-W03","cropId":"BRO-GH","crop":"Broccoli","wave":3,"bed":"","recBed":"GH-1-R05","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-10-11","dob":"","dl":"Planting date","hs":"","he":"","lead":53,"hmin":60,"hmax":80,"exc":"","notes":""},{"id":"SPI-GH-2027-W02","cropId":"SPI-GH","crop":"Spinach","wave":2,"bed":"","recBed":"GH-2-B03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-10-13","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":35,"hmax":45,"exc":"","notes":""},{"id":"TUR-GH-2027-W02","cropId":"TUR-GH","crop":"Turnips","wave":2,"bed":"","recBed":"GH-1-R03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-10-14","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":40,"hmax":55,"exc":"","notes":""},{"id":"SPI-GH-2027-W03","cropId":"SPI-GH","crop":"Spinach","wave":3,"bed":"","recBed":"GH-2-B03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-10-27","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":35,"hmax":45,"exc":"","notes":""},{"id":"TUR-GH-2027-W03","cropId":"TUR-GH","crop":"Turnips","wave":3,"bed":"","recBed":"GH-1-R03","review":"PROPOSED","status":"PLANNED","ver":false,"verBy":"","planned":"2027-10-28","dob":"","dl":"Planting date","hs":"","he":"","lead":0,"hmin":40,"hmax":55,"exc":"","notes":""}],"exceptions":[],"sessions":[],"log":[],"scouts":[],"issues":[],"scans":[],"workers":[{"id":"lisa","name":"Lisa Griffin"},{"id":"james","name":"James Clay"},{"id":"jon","name":"Jon Creem"},{"id":"linda","name":"Linda May"},{"id":"jessica","name":"Jessica Luka"}]};
-const SNAPSHOT_DATE = 'Oct 10, 2026';
-const PRE = ['PLANNED', 'RESERVED', 'PRE_PLANTING'];
-const SCOUT_DAYS = 7;
-const SNAPMAP = {}; SNAPSHOT.cohorts.forEach(c => { SNAPMAP[c.id] = c; });
-const HARD = {"SUK-GH": 7, "CHD-GH": 7, "BTL-GH": 7, "UGW-GH": 7, "LET-GH": 7, "KAL-GH": 7, "BRO-GH": 7, "CAU-GH": 7, "CAB-GH": 7, "COL-GH": 7, "AFE-GH": 7, "EGG-GH": 7, "TOM-GH": 7, "OKR-GH": 3, "CUC-GH": 3, "SB-GH": 7, "HAB-GH": 7, "BEC-GH": 7, "PEP-GH": 7, "BEL-GH": 7, "ONI-GH": 7};   // harden-off days per crop (CROP_PROPAGATION_PARAMETERS.Harden_Days), used until the backend sends 'hard'
-const PREP_GATE = /flush|sanitiz/i;   // activities that need a manager to verify the bed before planting
-const DAY = 864e5;
+const WEB_APP_URL = 'https://script.google.com/macros/s/AKfycbxbukcrEuHnzMVhf6j3BEjOCo-GR_h3oq6RRMTVqNki0eXf1imSWwXyKX3s1S-SndVXsA/exec';
+let TOKEN = (() => { try { return sessionStorage.getItem('ghd.token') || ''; } catch (e) { return ''; } })();
+const DAY = 864e5, PRE = ['PLANNED', 'RESERVED', 'PRE_PLANTING'], SCOUT_DAYS = 7;
+const WATER_BAYS = ['GH-1', 'GH-2', 'GH-3', 'GH-4'];
+const SEV = ['No issue', 'Low', 'Moderate', 'High', 'Critical'];
+let S = {data: null, at: null, busy: false};
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
-const store = {get(k) { try { return localStorage.getItem(k) || ''; } catch (e) { return ''; } }, set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }};
 const parseDay = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(s || ''); return m ? new Date(+m[1], +m[2] - 1, +m[3]) : null; };
 const startOfToday = () => { const d = new Date(); return new Date(d.getFullYear(), d.getMonth(), d.getDate()); };
-const iso = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
-const fmtDay = d => d ? d.toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}) : '';
-const fmtStamp = ts => { if (!ts) return ''; const d = new Date(ts); return fmtDay(d) + ', ' + d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); };
-const ago = ts => { if (!ts) return ''; const m = Math.round((Date.now() - ts) / 60000); return m < 1 ? 'just now' : m < 60 ? m + ' min ago' : m < 1440 ? Math.round(m / 60) + ' h ago' : Math.round(m / 1440) + ' d ago'; };
 const addDays = (d, n) => new Date(d.getFullYear(), d.getMonth(), d.getDate() + n);
 const diffDays = (a, b) => Math.round((a - b) / DAY);
+const fmtDay = d => d ? d.toLocaleDateString(undefined, {month: 'short', day: 'numeric', year: d.getFullYear() === new Date().getFullYear() ? undefined : 'numeric'}) : '';
+const fmtStamp = ts => { if (!ts) return ''; const d = new Date(ts); return fmtDay(d) + ', ' + d.toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}); };
+const fmtGal = g => Number(g || 0).toLocaleString(undefined, {maximumFractionDigits: 0}) + ' gal';
+const fmtUsd = v => v == null || v === '' || !isFinite(v) ? '—' : '$' + Number(v).toLocaleString(undefined, {minimumFractionDigits: 2, maximumFractionDigits: 2});
+const fmtPerGal = (cost, gal) => cost == null || cost === '' || !isFinite(cost) || !(Number(gal) > 0) ? '—' : '$' + Number(cost).toFixed(4);
+const pillCls = st => String(st || '').toLowerCase();
+const panel = (icon, title, desc, count, body, cls, attn) =>
+  '<div class="panel' + (cls ? ' ' + cls : '') + '"><div class="panel-head"><span class="icon">' + icon + '</span>' +
+  '<div class="titles"><h2>' + esc(title) + '</h2><div class="desc">' + esc(desc) + '</div></div>' +
+  (count != null ? '<div class="count' + (attn ? ' attn' : '') + '">' + esc(count) + '</div>' : '') +
+  '</div><div class="panel-body">' + body + '</div></div>';
+const none = t => '<div class="empty">' + esc(t) + '</div>';
+const unavail = (t) => '<div class="unavail"><span>&#9432;</span><div>' + t + '</div></div>';
 
-let S = {mode: 'snapshot', data: SNAPSHOT, at: null, busy: false};
-
-/* ---------- connection: automatic, read-only (view key) ---------- */
+/* ---------- connection (sign-in, one request per action) ---------- */
 async function api(action, payload) {
   const ctrl = new AbortController(), t = setTimeout(() => ctrl.abort(), 30000);
   let res;
-  try { res = await fetch(WEB_APP_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'}, body: JSON.stringify(Object.assign({action, token: TOKEN, device: navigator.userAgent}, payload || {})), signal: ctrl.signal, redirect: 'follow'}); }
-  catch (e) { throw new Error(e.name === 'AbortError' ? 'The sheet took too long to answer.' : 'Could not reach the web app. Check your connection.'); }
+  try {
+    res = await fetch(WEB_APP_URL, {method: 'POST', headers: {'Content-Type': 'text/plain;charset=utf-8'},
+      body: JSON.stringify(Object.assign({action, token: TOKEN, device: navigator.userAgent}, payload || {})), signal: ctrl.signal, redirect: 'follow'});
+  } catch (e) { throw new Error(e.name === 'AbortError' ? 'The sheet took too long to answer.' : 'Could not reach the web app. Check your connection.'); }
   finally { clearTimeout(t); }
   let j; try { j = await res.json(); } catch (e) { throw new Error('The web app did not return data. Deploy the latest Code_GH.gs as a new version with access set to Anyone.'); }
-  if (!j.ok) { if (j.error === 'Session expired' || j.code === 'ROLE_NOT_ALLOWED' || j.code === 'FORBIDDEN') signOut(j.error === 'Session expired' ? 'Your session ended. Sign in again.' : j.error); throw new Error(j.error || 'Request failed'); }
+  if (!j.ok) {
+    if (j.error === 'Session expired' || j.code === 'ROLE_NOT_ALLOWED' || j.code === 'FORBIDDEN') signOut(j.error === 'Session expired' ? 'Your session ended. Sign in again.' : j.error);
+    throw new Error(j.error || 'Request failed');
+  }
   return j;
 }
-function say(text, kind) { const m = $('msg'); m.hidden = !text; m.textContent = text || ''; m.className = 'msg ' + (kind || ''); }
-function setState() {
-  const m = S.mode, d = $('state').firstElementChild;
-  d.className = 'dot ' + (m === 'live' ? '' : m === 'off' ? 'off' : 'snap');
-  $('stateTxt').textContent = m === 'live' ? 'Live, updated ' + new Date(S.at).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'})
-    : m === 'sample' ? 'Sample activity (not real data)' : m === 'off' ? 'Offline, showing snapshot' : m === 'load' ? 'Connecting...' : 'Snapshot ' + SNAPSHOT_DATE;
-  $('btnDemo').textContent = m === 'sample' ? 'Back to live' : 'Sample view';
-}
-async function pull(manual) {
-  if (!TOKEN || S.busy) return; S.busy = true; $('btnRefresh').disabled = true; $('btnRefresh').textContent = 'Refreshing...';
+function say(text, kind) { const m = $('msg'); m.textContent = text || ''; m.className = kind || ''; }
+function setSync(kind, label) { $('syncDot').className = 'sync-dot' + (kind ? ' ' + kind : ''); $('syncLabel').textContent = label; }
+
+async function pull() {
+  if (!TOKEN || S.busy) return;
+  S.busy = true; $('refreshBtn').disabled = true; $('refreshBtn').classList.add('spin');
   try {
     const j = await api('dash'); delete j.ok;
     if (!TOKEN) return;
-    S.data = j; S.mode = 'live'; S.at = Date.now(); say(''); setState(); render();
+    S.data = j; S.at = Date.now(); say(''); setSync('', 'Live · synced ' + new Date(S.at).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}));
+    render();
   } catch (e) {
     if (!TOKEN) return;
-    if (S.mode !== 'live') S.mode = 'off';   // keep showing the last good data if we had it
-    say(e.message + (S.mode === 'live' ? ' Showing the last update.' : ' Showing the planning snapshot.'), 'bad'); setState();
-  } finally { S.busy = false; $('btnRefresh').disabled = false; $('btnRefresh').textContent = 'Refresh'; }
+    say(e.message + (S.data ? ' Showing the last update.' : ''), 'bad');
+    setSync('off', S.data ? 'Offline, showing last update' : 'Not connected');
+  } finally { S.busy = false; $('refreshBtn').disabled = false; $('refreshBtn').classList.remove('spin'); }
+}
+function openLogin(msg) { $('liErr').textContent = msg || ''; $('liPin').value = ''; $('loginDlg').showModal(); $('liId').focus(); }
+async function doLogin() {
+  $('liGo').disabled = true; $('liErr').textContent = '';
+  try {
+    const r = await api('login', {user: $('liId').value.trim(), pin: $('liPin').value.trim(), app: 'gh_dashboard'});
+    TOKEN = r.token; try { sessionStorage.setItem('ghd.token', TOKEN); } catch (x) {}
+    $('liPin').value = ''; $('loginDlg').close(); showSignedIn(); pull();
+  } catch (e) { $('liErr').textContent = e.message; }
+  finally { $('liGo').disabled = false; }
+}
+function showSignedIn() { $('btnOut').hidden = false; $('todayLabel').textContent = fmtDay(startOfToday()); }
+function signOut(msg) {
+  api('logout').catch(() => {});
+  TOKEN = ''; try { sessionStorage.removeItem('ghd.token'); } catch (e) {}
+  S.data = null; $('app').innerHTML = '<div class="empty">Sign in as a manager to see the greenhouse lifecycle.</div>';
+  $('btnOut').hidden = true; setSync('off', 'Signed out'); say(msg || ''); openLogin(msg || '');
 }
 
-/* ---------- derived ---------- */
+/* ---------- derived view model ---------- */
 function derive(D) {
-  const today = startOfToday(), by = {};
-  const cohorts = D.cohorts.map(c => {
-    const o = Object.assign({}, c), st = c.status;
-    o.stage = PRE.includes(st) ? 'PRE' : st === 'GROWING' ? 'GROWING' : st === 'HARVEST_READY' ? 'READY' : st;
-    const sn = SNAPMAP[c.id] || {};   // live rows can arrive without a planned date; fall back to the 2027 plan snapshot
-    o.dobD = parseDay(c.dob), o.planD = parseDay(c.planned || sn.planned);
+  const today = startOfToday();
+  const cohorts = (D.cohorts || []).map(c => {
+    const o = Object.assign({}, c);
+    o.stage = PRE.includes(c.status) ? 'PRE' : c.status === 'GROWING' ? 'GROWING' : c.status === 'HARVEST_READY' ? 'READY' : c.status;
+    o.dobD = parseDay(c.dob); o.planD = parseDay(c.planned);
     const base = o.dobD || o.planD;
     o.hsD = parseDay(c.hs) || (base && c.hmin ? addDays(base, c.hmin) : null);
     o.heD = parseDay(c.he) || (base && c.hmax ? addDays(base, c.hmax) : null);
     o.day = o.dobD ? diffDays(today, o.dobD) : null;
-    o.hardN = c.lead > 0 ? Math.min(c.lead, c.hard != null ? c.hard : (HARD[c.cropId] || 0)) : 0;
     return o;
   });
   const pre = cohorts.filter(c => c.stage === 'PRE');
@@ -376,281 +267,218 @@ function derive(D) {
   const pending = staged.filter(c => !c.ver);
   const proposals = pre.filter(c => !c.bed && c.review === 'PROPOSED');
   const active = cohorts.filter(c => (c.stage === 'GROWING' || c.stage === 'READY') && c.bed);
-  const openExc = D.exceptions.filter(e => e.open);
-  /* Bed-level prep tasks (e.g. Pre-Plant Flush & Sanitization) finished by a worker but not yet verified by a manager.
-     These have no cohort, so they never appear in 'pending'. A bed is cleared once a cohort on it is verified. */
-  const verBeds = new Set(cohorts.filter(c => c.bed && c.ver).map(c => c.bed));
-  const latest = {};
-  (D.log || []).forEach(l => {
-    if (!l.bed || !PREP_GATE.test(String(l.act || '')) || verBeds.has(l.bed)) return;
-    if (!latest[l.bed] || (l.end || 0) > (latest[l.bed].end || 0)) latest[l.bed] = l;
+  const openExc = (D.exceptions || []).filter(e => e.open);
+  const bedPrep = (D.pendingWork || []).slice().sort((a, b) => (b.end || 0) - (a.end || 0));
+  return {cohorts, pre, staged, ready, pending, proposals, active, openExc, bedPrep, today};
+}
+
+/* Bed state, one category per bed, first match wins:
+   Blocked (not ACTIVE) > Harvest ready > Growing > Reserved (cohort assigned) > Post-harvest (cohort finished, not released)
+   > Unverified (bed prep waiting for a manager) > Available (empty, nothing waiting). */
+function bedStates(D, X) {
+  const byBed = {}, prep = new Set(X.bedPrep.map(p => p.bed));
+  X.cohorts.forEach(c => { if (c.bed) (byBed[c.bed] = byBed[c.bed] || []).push(c); });
+  const out = {harvest: 0, growing: 0, reserved: 0, post: 0, unverified: 0, available: 0, blocked: 0};
+  (D.beds || []).forEach(b => {
+    const cs = byBed[b.id] || [];
+    if (!b.ok) out.blocked++;
+    else if (cs.some(c => c.stage === 'READY')) out.harvest++;
+    else if (cs.some(c => c.stage === 'GROWING')) out.growing++;
+    else if (cs.some(c => c.stage === 'PRE')) out.reserved++;
+    else if (cs.some(c => ['HARVEST_COMPLETE', 'RELEASED', 'TERMINATED'].includes(c.status))) out.post++;
+    else if (prep.has(b.id)) out.unverified++;
+    else out.available++;
   });
-  // New backend returns pendingWork (rows with no Verified_By in FIELD_ACTIVITY_LOG). Older backend: fall back to the guess above.
-  const bedPrep = Array.isArray(D.pendingWork) ? D.pendingWork.slice().sort((a, b) => (b.end || 0) - (a.end || 0))
-    : Object.keys(latest).map(b => latest[b]).sort((a, b) => (b.end || 0) - (a.end || 0));
-  return {cohorts, pre, staged, ready, pending, bedPrep, proposals, active, openExc, today};
+  return out;
 }
 
-/* ---------- views ---------- */
-const kpi = (n, label, cls) => '<div class="kpi ' + (cls || '') + '"><b>' + n + '</b><span>' + esc(label) + '</span></div>';
-const section = (title, sub, body, hint) => '<h2>' + esc(title) + (sub !== '' && sub != null ? '<small>' + esc(sub) + '</small>' : '') + '</h2>' + (hint ? '<p class="hint">' + esc(hint) + '</p>' : '') + body;
-const empty = t => '<div class="empty">' + esc(t) + '</div>';
-
-function vKpis(X) {
-  const g = X.cohorts.filter(c => c.stage === 'GROWING').length, r = X.cohorts.filter(c => c.stage === 'READY').length;
-  return '<div class="kpis">' + kpi(X.ready.length, 'Beds verified ready') + kpi(X.pending.length + X.bedPrep.length, 'Pending verification', 'amber') + kpi(X.openExc.length, 'Open exceptions', X.openExc.length ? 'red' : '') +
-    kpi(X.staged.length, 'Cohorts staged', 'blue') + kpi(g, 'Growing', '') + kpi(r, 'Harvest ready', '') + kpi(X.proposals.length, 'Awaiting bed approval', 'blue') + '</div>';
+/* ---------- sections ---------- */
+function vKpis(D, X) {
+  const total = (D.beds || []).length, readyBeds = new Set(X.ready.map(c => c.bed)).size;
+  const pend = X.pending.length + X.bedPrep.length;
+  return '<div class="kpi-grid">' +
+    '<div class="kpi"><div class="label">Beds Verified Ready</div><div class="value ok">' + readyBeds + ' <small>of ' + total + '</small></div></div>' +
+    '<div class="kpi"><div class="label">Pending Verification</div><div class="value ' + (pend ? 'warn' : '') + '">' + pend + '</div></div>' +
+    '<div class="kpi"><div class="label">Open Exceptions</div><div class="value ' + (X.openExc.length ? 'bad' : '') + '">' + X.openExc.length + '</div></div>' +
+    '<div class="kpi"><div class="label">Cohorts Staged</div><div class="value">' + X.staged.length + '</div><div class="meta">' + X.proposals.length + ' awaiting bed approval</div></div>' +
+    '<div class="kpi wide"><div class="label">Labor Hours vs Budget</div>' +
+      '<div class="meta" style="margin-top:8px;">Not in the greenhouse feed yet. Labor budgets are evaluated in the ranch backend and have not been ported to the GH data tabs.</div></div>' +
+  '</div>';
 }
+
+function vStateSummary(D, X) {
+  const s = bedStates(D, X), total = (D.beds || []).length || 1;
+  const defs = [
+    ['harvest', 'Harvest Ready', 'Harvest window open', '#B3571B', 'Ready to pick'],
+    ['growing', 'Growing', 'Cohort planted and in the bed', '#3ddc84', ''],
+    ['reserved', 'Reserved', 'Cohort assigned, awaiting planting', '#4a9de0', ''],
+    ['post', 'Post-Harvest', 'Finished, not yet released', '#8ea296', ''],
+    ['unverified', 'Unverified', 'Bed prep waiting for a manager', '#e0a53d', ''],
+    ['available', 'Available', 'Empty, verified or nothing waiting', '#2e9e66', ''],
+    ['blocked', 'Blocked', 'Not active in the sheet', '#e0553d', '']
+  ];
+  const bar = defs.filter(d => s[d[0]]).map(d => '<span style="width:' + (s[d[0]] / total * 100) + '%;background:' + d[3] + '" title="' + esc(d[1]) + '"></span>').join('');
+  const tiles = defs.map(d => '<div class="ss-tile" style="--c:' + d[3] + '"><div class="n">' + s[d[0]] + '<small>' + Math.round(s[d[0]] / total * 100) + '%</small></div>' +
+    '<div class="l">' + esc(d[1]) + '</div><div class="d">' + esc(d[2]) + '</div></div>').join('');
+  return '<section class="state-sum" aria-label="Bed and cohort state summary"><div class="ss-head"><h2>Bed &amp; Cohort State</h2>' +
+    '<span class="ss-note">' + total + ' beds · ' + (D.cohorts || []).length + ' cohorts</span></div>' +
+    '<div class="ss-bar">' + bar + '</div><div class="ss-tiles">' + tiles + '</div></section>';
+}
+
 function vPending(X) {
-  const rows = X.pending.sort((a, b) => (a.planD || 0) - (b.planD || 0)).map(c => {
+  const cards = X.pending.slice().sort((a, b) => (a.planD || 0) - (b.planD || 0)).map(c => {
     const d = c.planD ? diffDays(c.planD, X.today) : null;
     const late = d !== null && d <= 3;
-    return '<div class="card ' + (late ? 'red' : 'amber') + '"><div class="ct"><span class="bed">' + esc(c.bed) + '</span><span class="tag ' + (late ? 'red' : 'amber') + '">' + (d === null ? 'No date' : d < 0 ? Math.abs(d) + ' d overdue' : d === 0 ? 'Plant today' : 'in ' + d + ' d') + '</span></div>' +
-      '<div class="nm">' + esc(c.crop) + ' <span class="sm">wave ' + esc(c.wave) + '</span></div><div class="sm">' + esc(c.id) + '</div><div class="sm">Planned ' + esc(fmtDay(c.planD) || 'unscheduled') + '. Waiting for a manager to verify the bed is ready.</div></div>';
+    return '<div class="item-card ' + (late ? 'bad' : 'warn') + '"><div class="t"><b>' + esc(c.bed) + ' · ' + esc(c.crop) + '</b>' +
+      '<span class="tag ' + (late ? 'bad' : 'warn') + '">' + (d === null ? 'No date' : d < 0 ? Math.abs(d) + ' d overdue' : d === 0 ? 'Plant today' : 'in ' + d + ' d') + '</span></div>' +
+      '<div class="d">Planting · ' + esc(c.id) + ' · planned ' + esc(fmtDay(c.planD) || 'unscheduled') + '. Waiting for a manager to verify the bed is ready.</div></div>';
   }).join('');
-  const prep = X.bedPrep.map(l =>
-    '<div class="card amber"><div class="ct"><span class="bed">' + esc(l.bed) + '</span><span class="tag amber">Bed verification</span></div>' +
-    '<div class="nm">' + esc(l.act) + '</div><div class="sm">Done by ' + esc(l.worker || 'a worker') + (l.end ? ' &middot; ' + esc(fmtStamp(l.end)) : '') + (l.min ? ' &middot; ' + esc(l.min) + ' min' : '') + '</div>' +
-    '<div class="sm">' + (/post/i.test(l.phase || '') ? 'Waiting for a manager to verify this clean-up step before the bed is released.' : 'Waiting for a manager to verify the bed is empty, cleared and checked.') + '</div></div>').join('');
-  const all = rows + prep, n = X.pending.length + X.bedPrep.length;
-  return section('Pending field verification', n, all ? '<div class="grid">' + all + '</div>' : empty('Nothing is waiting. Cohorts appear here once a bed is approved, and beds appear after a worker finishes bed prep, until a manager verifies them ready.'),
-    'Planting verifications (bed assigned, not yet verified) and bed prep tasks finished by workers that a manager still has to verify. Planting is blocked until a manager verifies.');
+  const prep = X.bedPrep.map(l => '<div class="item-card warn"><div class="t"><b>' + esc(l.bed) + ' · ' + esc(l.act) + '</b><span class="tag warn">Bed verification</span></div>' +
+    '<div class="d">Done by ' + esc(l.worker || 'a worker') + (l.end ? ' · ' + esc(fmtStamp(l.end)) : '') + (l.min ? ' · ' + esc(l.min) + ' min' : '') +
+    '. Waiting for a manager to verify.</div></div>').join('');
+  const n = X.pending.length + X.bedPrep.length;
+  return panel('&#128209;', 'Pending Field Verification', 'Plantings waiting on bed verification · bed prep waiting on a manager', n,
+    (cards + prep) || none('Nothing is waiting. Cohorts appear here once a bed is assigned; bed prep appears after a worker finishes it.'), '', n > 0);
 }
+
 function vActive(X) {
-  const cards = X.active.sort((a, b) => (a.heD || 0) - (b.heD || 0)).map(c => {
+  const cards = X.active.slice().sort((a, b) => (a.heD || 0) - (b.heD || 0)).map(c => {
     const dob = c.dobD, hs = c.hsD, he = c.heD, ready = c.stage === 'READY';
     let bar = '', line = '';
     if (dob && he) {
       const span = Math.max(1, diffDays(he, dob) + 3), pos = x => Math.min(100, Math.max(0, diffDays(x, dob) / span * 100));
       const l = hs ? pos(hs) : 100;
-      bar = '<div class="bar" role="img" aria-label="Day ' + c.day + ' of the cycle"><i class="gr" style="width:' + l + '%"></i>' + (hs ? '<i class="win" style="left:' + l + '%;width:' + (pos(he) - l) + '%"></i>' : '') + '<i class="now" style="left:' + pos(X.today) + '%"></i></div>' +
-        '<div class="legend"><span>' + esc(fmtDay(dob)) + '</span><span>' + (hs ? 'Harvest ' + esc(fmtDay(hs)) + ' to ' + esc(fmtDay(he)) : '') + '</span></div>';
-      if (ready) line = 'Verified mature. Harvest window ends ' + fmtDay(he) + '.';
+      bar = '<div class="bar"><i class="gr" style="width:' + l + '%"></i>' + (hs ? '<i class="win" style="left:' + l + '%;width:' + (pos(he) - l) + '%"></i>' : '') +
+        '<i class="now" style="left:' + pos(X.today) + '%"></i></div><div class="legend"><span>' + esc(fmtDay(dob)) + '</span><span>' + (hs ? 'Harvest ' + esc(fmtDay(hs)) + ' to ' + esc(fmtDay(he)) : '') + '</span></div>';
+      if (ready) line = 'Harvest ready. Window ends ' + fmtDay(he) + '.';
       else if (hs && X.today < hs) line = 'Harvest window opens in ' + diffDays(hs, X.today) + ' d.';
-      else if (hs && X.today <= he) line = 'In the harvest window now. Needs a manager to verify maturity.';
+      else if (hs && X.today <= he) line = 'In the harvest window now.';
       else line = 'Past the expected window by ' + diffDays(X.today, he) + ' d.';
     }
-    const cls = ready ? '' : (hs && X.today >= hs ? 'amber' : 'blue');
-    return '<div class="card ' + cls + '"><div class="ct"><span class="bed">' + esc(c.bed) + '</span><span class="tag ' + (ready ? '' : 'blue') + '">' + (ready ? 'Harvest ready' : 'Growing') + '</span></div>' +
-      '<div class="nm">' + esc(c.crop) + ' <span class="sm">wave ' + esc(c.wave) + '</span></div><div class="sm">' + esc(c.dl) + ' ' + esc(fmtDay(dob)) + (c.day !== null ? ', day ' + c.day : '') + '</div>' + bar + (line ? '<div class="sm">' + esc(line) + '</div>' : '') + '</div>';
+    return '<div class="item-card ' + (ready ? 'ok' : 'blue') + '"><div class="t"><b>' + esc(c.bed) + ' · ' + esc(c.crop) + '</b>' +
+      '<span class="tag ' + (ready ? 'ok' : 'blue') + '">' + (ready ? 'Harvest ready' : 'Growing') + '</span></div>' +
+      '<div class="d">Wave ' + esc(c.wave) + ' · ' + esc(c.dl) + ' ' + esc(fmtDay(dob)) + (c.day !== null ? ' · day ' + c.day : '') + '</div>' + bar +
+      (line ? '<div class="d">' + esc(line) + '</div>' : '') + '</div>';
   }).join('');
-  return section('Active lifecycle', X.active.length, cards ? '<div class="grid">' + cards + '</div>' : empty('No cohort has been planted yet. Planted cohorts show here with their date of birth, day count and harvest window.'),
-    'Anchored to the date of birth (seeding or transplant date) recorded when planting is verified.');
+  return panel('&#127793;', 'Active Lifecycle Cards', 'Verified beds · DOB-anchored', X.active.length, cards || none('No cohort has been planted yet. Planted cohorts show here with their date of birth, day count and harvest window.'));
 }
-const SEV = ['No issue', 'Low', 'Moderate', 'High', 'Critical'];
-const sevLabel = s => s.sev === null || s.sev === undefined ? (s.result || 'Logged') : SEV[s.sev] || s.result || 'Logged';
-const sevCls = v => v >= 3 ? 'red' : v === 2 ? 'amber' : 'grey';
+
+function vCalendar(X) {
+  const end = addDays(X.today, 60), ev = [];
+  X.cohorts.forEach(c => {
+    const what = c.crop + (c.wave ? ' · wave ' + c.wave : '') + (c.bed ? ' · ' + c.bed : '');
+    if (c.stage === 'PRE' && c.planD) ev.push({d: c.planD, t: 'Plant out', cls: 'blue', what});
+    if (c.hsD) ev.push({d: c.hsD, t: 'Harvest window opens', cls: 'warn', what});
+    if (c.heD && c.stage !== 'PRE') ev.push({d: c.heD, t: 'Harvest window closes', cls: '', what});
+  });
+  const list = ev.filter(e => e.d >= X.today && e.d <= end).sort((a, b) => a.d - b.d || (a.what < b.what ? -1 : 1)).slice(0, 30);
+  const rows = list.map(e => '<tr><td style="white-space:nowrap"><b>' + esc(fmtDay(e.d)) + '</b></td><td><span class="tag ' + e.cls + '">' + esc(e.t) + '</span></td><td>' + esc(e.what) + '</td></tr>').join('');
+  const body = rows ? '<table><thead><tr><th>Date</th><th>Event</th><th>Cohort</th></tr></thead><tbody>' + rows + '</tbody></table>' : none('Nothing scheduled in the next 60 days.');
+  return panel('&#128197;', 'Upcoming Calendar Schedule', 'Planting dates and harvest windows, next 60 days', list.length, body + '<div class="note">Built from the planned dates and harvest windows on each cohort. Propagation tasks are not in this feed yet.</div>');
+}
+
 function lastScout(D, c) {
-  const list = D.scouts.filter(s => s.cohort === c.id || (!s.cohort && s.bed === c.bed) || (s.bed === c.bed && (!c.dobD || s.at >= c.dobD.getTime())));
+  const list = (D.scouts || []).filter(s => s.cohort === c.id || (!s.cohort && s.bed === c.bed) || (s.bed === c.bed && (!c.dobD || s.at >= c.dobD.getTime())));
   return list.sort((a, b) => b.at - a.at)[0] || null;
 }
-function vWatch(X, D) {
+function sevCls(v) { return v >= 3 ? 'bad' : v === 2 ? 'warn' : ''; }
+function vWatchguard(X, D) {
   const rows = X.active.map(c => {
     const ls = lastScout(D, c), since = ls ? Math.floor((Date.now() - ls.at) / DAY) : null;
     let state, cls;
-    if (since === null) { const age = c.day || 0; state = age > SCOUT_DAYS ? 'Never scouted' : 'First scout due by day ' + SCOUT_DAYS; cls = age > SCOUT_DAYS ? 'red' : 'amber'; }
-    else if (since > SCOUT_DAYS) { state = since + ' d since scout'; cls = 'red'; }
-    else if (since >= SCOUT_DAYS - 1) { state = 'Due ' + (since === SCOUT_DAYS ? 'today' : 'tomorrow'); cls = 'amber'; }
-    else { state = 'On cadence'; cls = ''; }
-    return {c, ls, since, state, cls, rank: cls === 'red' ? 0 : cls === 'amber' ? 1 : 2};
+    if (since === null) { const age = c.day || 0; state = age > SCOUT_DAYS ? 'Never scouted' : 'First scout by day ' + SCOUT_DAYS; cls = age > SCOUT_DAYS ? 'bad' : 'warn'; }
+    else if (since > SCOUT_DAYS) { state = since + ' d since scout'; cls = 'bad'; }
+    else if (since >= SCOUT_DAYS - 1) { state = 'Due ' + (since === SCOUT_DAYS ? 'today' : 'tomorrow'); cls = 'warn'; }
+    else { state = 'On cadence'; cls = 'ok'; }
+    return {c, ls, state, cls, rank: cls === 'bad' ? 0 : cls === 'warn' ? 1 : 2};
   }).sort((a, b) => a.rank - b.rank);
-  const table = rows.length ? '<div class="twrap"><table><thead><tr><th>Bed</th><th>Crop</th><th>Last scouted</th><th>Worst finding</th><th>Status</th></tr></thead><tbody>' + rows.map(r =>
+  const due = rows.filter(r => r.rank < 2).length;
+  const table = rows.length ? '<table><thead><tr><th>Bed</th><th>Crop</th><th>Last scouted</th><th>Latest finding</th><th>Status</th></tr></thead><tbody>' + rows.map(r =>
     '<tr><td><b>' + esc(r.c.bed) + '</b></td><td>' + esc(r.c.crop) + '</td><td>' + (r.ls ? esc(fmtStamp(r.ls.at)) + '<div class="sm">' + esc(r.ls.worker) + '</div>' : '<span class="sm">none</span>') + '</td><td>' +
-    (r.ls ? '<span class="tag ' + sevCls(r.ls.sev) + '">' + esc(sevLabel(r.ls)) + '</span> ' + esc(r.ls.act) + (r.ls.value !== '' && r.ls.value != null ? ' <span class="sm">' + esc(r.ls.value) + ' ' + esc(r.ls.unit || '') + '</span>' : '') : '') + '</td><td><span class="tag ' + r.cls + '">' + esc(r.state) + '</span></td></tr>').join('') + '</tbody></table></div>'
-    : empty('Planted cohorts are scouted every ' + SCOUT_DAYS + ' days. They will be listed here once something is growing.');
-  const feed = D.scouts.filter(s => s.sev >= 1 && s.status !== 'CLOSED' && s.status !== 'RESOLVED').sort((a, b) => (b.sev - a.sev) || (b.at - a.at)).slice(0, 8).map(s =>
-    '<div class="card ' + (s.sev >= 4 ? 'red' : s.sev === 3 ? 'amber' : 'grey') + '"><div class="ct"><span class="bed">' + esc(s.bed) + '</span><span class="tag ' + sevCls(s.sev) + '">' + esc(sevLabel(s)) + '</span></div>' +
-    '<div class="nm">' + esc(s.act || 'Scouting note') + '</div>' + (s.note ? '<div class="sm">' + esc(s.note) + '</div>' : '') + '<div class="sm">' + esc(s.worker) + ', ' + esc(fmtStamp(s.at)) + '</div></div>').join('');
-  return section('Crop watchguard', rows.filter(r => r.rank < 2).length ? rows.filter(r => r.rank < 2).length + ' need scouting' : '', table, 'Seven-day scouting cadence per planted bed, from worker scouting reports.') +
-    (feed ? '<h2 style="font-size:20px">Open findings</h2><div class="grid">' + feed + '</div>' : '');
-}
-function vWorkers(X, D) {
-  const cards = D.workers.map(w => {
-    const ss = D.sessions.filter(s => String(s.worker).toLowerCase() === w.id.toLowerCase());
-    const live = ss.find(s => s.st === 'ACTIVE') || ss.find(s => s.st === 'PAUSED'), next = ss.find(s => s.st === 'ASSIGNED');
-    const last = D.log.filter(l => l.worker === w.name).sort((a, b) => (b.end || 0) - (a.end || 0))[0];
-    let tag, cls, body;
-    if (live) { cls = live.st === 'PAUSED' ? 'amber' : ''; tag = live.st === 'PAUSED' ? 'Paused' : 'Working'; body = '<div class="nm">' + esc(live.act) + '</div><div class="sm">' + esc(live.bed) + ', ' + esc(live.mins) + ' min' + (live.pr ? ', ' + esc(live.pr) : '') + '</div>'; }
-    else if (next) { cls = 'blue'; tag = 'Assigned'; body = '<div class="nm">' + esc(next.act) + '</div><div class="sm">' + esc(next.bed) + ', not started</div>'; }
-    else { cls = 'grey'; tag = 'No open task'; body = '<div class="sm">Nothing assigned right now.</div>'; }
-    return '<div class="card ' + cls + '"><div class="ct"><span class="bed">' + esc(w.name) + '</span><span class="tag ' + cls + '">' + tag + '</span></div>' + body + (last ? '<div class="sm">Last finished: ' + esc(last.act) + ' on ' + esc(last.bed) + (last.end ? ', ' + esc(ago(last.end)) : '') + '</div>' : '') + '</div>';
-  }).join('');
-  const scans = D.scans.slice().sort((a, b) => b.at - a.at).slice(0, 8);
-  const tbl = scans.length ? '<div class="twrap"><table><thead><tr><th>Bed</th><th>Cohort</th><th>Scanned</th></tr></thead><tbody>' + scans.map(s => '<tr><td><b>' + esc(s.bed) + '</b></td><td>' + esc(s.cohort || '') + '</td><td>' + esc(fmtStamp(s.at)) + ' <span class="sm">' + esc(ago(s.at)) + '</span></td></tr>').join('') + '</tbody></table></div>' : empty('No bed tag has been scanned yet. Scans from the worker app are recorded against the bed in QR_REGISTRY.');
-  return section('Worker location board', D.sessions.length + ' open tasks', cards ? '<div class="grid">' + cards + '</div>' : empty('No workers found.'), 'Where each worker is, from their open task. Tag scans below show the latest beds visited.') +
-    '<h2 style="font-size:20px">Recent bed scans</h2>' + tbl;
-}
-function vExceptions(X, D) {
-  const list = D.exceptions.slice().sort((a, b) => (b.open - a.open) || ((b.at || 0) - (a.at || 0)));
-  const body = list.length ? '<div class="twrap"><table><thead><tr><th>Status</th><th>Source</th><th>Ref / bed</th><th>Exception</th><th>Reason</th><th>Signed off</th></tr></thead><tbody>' + list.map(e =>
-    '<tr><td><span class="tag ' + (e.open ? 'red' : 'grey') + '">' + (e.open ? 'Open' : 'Signed off') + '</span></td><td>' + esc(e.src) + '</td><td><b>' + esc(e.ref) + '</b>' + (e.bed ? '<div class="sm">' + esc(e.bed) + '</div>' : '') + '</td><td>' + esc(e.type) + '</td><td>' + esc(e.note) + '</td><td>' + (e.by ? esc(e.by) : '') + (e.at ? '<div class="sm">' + esc(fmtStamp(e.at)) + '</div>' : '') + '</td></tr>').join('') + '</tbody></table></div>'
-    : empty('No exceptions or manager overrides recorded.');
-  return section('Exception overrides', X.openExc.length + ' open', body, 'Bed-assignment exceptions, cohort exceptions and manager overrides with their written reasons. Read-only here; sign-off happens in GH Manager.');
-}
-function events(X, D) {
-  const ev = [];
-  X.cohorts.forEach(c => {
-    if (c.stage === 'PRE' && c.planD && c.bed && !c.ver) ev.push({d: addDays(c.planD, -2), k: 'Gate', t: 'Verify bed ' + c.bed + ' ready for ' + c.crop, cls: 'amber'});
-    if ((c.stage === 'GROWING' || c.stage === 'READY') && c.bed) {
-      const ls = lastScout(D, c), base = ls ? new Date(ls.at) : c.dobD;
-      if (base) ev.push({d: addDays(new Date(base.getFullYear(), base.getMonth(), base.getDate()), SCOUT_DAYS), k: 'Scout', t: 'Scout ' + c.bed + ' (' + c.crop + ')', cls: 'blue'});
-    }
-  });
-  return ev.sort((a, b) => a.d - b.d);
-}
-/* ---------- production calendars: Propagation / Planting / Harvest ---------- */
-function calEvents() {
-  const X = derive(S.data), out = [], DONE_H = ['HARVEST_COMPLETE', 'TERMINATED', 'RELEASED'];
-  X.cohorts.forEach(c => {
-    const base = c.dobD || c.planD; if (!base) return;
-    const dob = iso(base), cancelled = c.status === 'TERMINATED' || c.status === 'RELEASED', planted = c.stage !== 'PRE' || cancelled, bed = c.bed || c.recBed || '';
-    const b = {crop: c.crop, id: c.id, wave: c.wave, bed, done: planted, proposed: c.stage === 'PRE' && !c.bed && c.review === 'PROPOSED', dob, sow: c.lead > 0 ? iso(addDays(base, -c.lead)) : '', hard: c.hardN > 0 ? iso(addDays(base, -c.hardN)) : '', hs: c.hsD ? iso(c.hsD) : '', he: c.heD ? iso(c.heD) : '', pre: c.lead},
-      X1 = (t, d, o) => out.push(Object.assign({}, b, {t, d}, o || {}));
-    if (c.lead > 0) { X1('sow', b.sow); if (b.hard && b.hard !== dob) X1('harden', b.hard); X1('plant', dob); } else X1('direct', dob);
-    if (b.hs) { const hd = DONE_H.includes(c.status); X1('ready', b.hs, {done: hd}); if (b.he && b.he !== b.hs) X1('close', b.he, {done: hd}); }
-  });
-  return out;
-}
-const CAL = GCAL.create({events: calEvents, today: () => iso(startOfToday()),
-  bays: () => { const m = {}; ((S.data && S.data.beds) || []).forEach(b => { if (b.bay && !m[b.bay]) m[b.bay] = b.bayName || b.bay; }); return Object.keys(m).map(k => [k, k + ' ' + String(m[k]).replace(/^Greenhouse\s+/i, '')]); },
-  note: () => 'Sow date = planting date minus nursery lead time (germination + nursery + harden-off). Crops without a nursery go straight into the bed on their planting date. Harvest window = planting date plus the crop\'s first-harvest days (min to max). Uses the actual planting date once a cohort is planted, otherwise the planned date.'});
-function vCalendars() {
-  return section('Production calendars', '', '<div id="gcal-host"></div>', 'Propagation, planting and harvest, each on its own calendar. Pick a tab, then switch between Month and Agenda.');
-}
-function vCalendar(X, D) {
-  const ev = events(X, D), t = X.today, within = ev.filter(e => e.d >= addDays(t, -14));
-  const show = (within.filter(e => e.d <= addDays(t, 60)).length ? within.filter(e => e.d <= addDays(t, 60)) : within).slice(0, 40);
-  const wk = d => { const s = addDays(d, -d.getDay()); return s; };
-  let html = '', cur = '';
-  show.forEach(e => { const w = wk(e.d), key = iso(w); if (key !== cur) { cur = key; html += '<div class="week">Week of ' + esc(fmtDay(w)) + '</div>'; }
-    html += '<div class="ev"><span class="d">' + esc(e.d.toLocaleDateString(undefined, {weekday: 'short', month: 'short', day: 'numeric'})) + '</span><span class="tag ' + (e.cls || '') + '">' + esc(e.k) + '</span><span>' + esc(e.t) + (e.d < t ? ' <span class="sm">(past)</span>' : '') + '</span></div>'; });
-  const first = ev.find(e => e.d >= t), gap = first && diffDays(first.d, t) > 60 ? 'Nothing is scheduled in the next 60 days. Showing the first scheduled items, starting ' + fmtDay(first.d) + '.' : '';
-  return section('Verification & scouting', show.length ? show.length + ' items' : '', show.length ? html : empty('Nothing to verify or scout yet.'), 'Bed-ready verification gates (two days before planting) and the 7-day scout cycle. Nursery, planting and harvest dates are on the calendars above. ' + gap);
-}
-function vBeds(D) {
-  const occ = {}; D.cohorts.forEach(c => { if (c.bed && !['RELEASED', 'TERMINATED', 'HARVEST_COMPLETE'].includes(c.status)) occ[c.bed] = c; });
-  const bays = {}; D.beds.forEach(b => { (bays[b.bay] = bays[b.bay] || {name: b.bayName, zone: b.zone, beds: []}).beds.push(b); });
-  const html = Object.keys(bays).map(k => { const y = bays[k]; const used = y.beds.filter(b => occ[b.id]).length;
-    return '<div class="card ' + (used ? '' : 'grey') + '"><div class="ct"><span class="bed">' + esc(k) + '</span><span class="tag ' + (used ? '' : 'grey') + '">' + used + ' of ' + y.beds.length + ' beds in use</span></div><div class="nm">' + esc(y.name) + '</div><div class="sm">' + esc(y.zone) + '</div></div>'; }).join('');
-  return section('Bays', Object.keys(bays).length, '<div class="grid">' + html + '</div>');
+    (r.ls ? '<span class="tag ' + sevCls(r.ls.sev) + '">' + esc(SEV[r.ls.sev] || r.ls.result || 'Logged') + '</span> ' + esc(r.ls.act) : '') +
+    '</td><td><span class="tag ' + r.cls + '">' + esc(r.state) + '</span></td></tr>').join('') + '</tbody></table>'
+    : none('Planted cohorts are scouted every ' + SCOUT_DAYS + ' days. They will be listed here once something is growing.');
+  const open = (D.scouts || []).filter(s => s.sev >= 1 && !['CLOSED', 'RESOLVED'].includes(s.status)).sort((a, b) => (b.sev - a.sev) || (b.at - a.at)).slice(0, 6);
+  const findings = open.map(s => '<div class="item-card ' + (s.sev >= 3 ? 'bad' : 'warn') + '"><div class="t"><b>' + esc(s.bed) + ' · ' + esc(s.act || 'Scouting note') + '</b><span class="tag ' + sevCls(s.sev) + '">' + esc(SEV[s.sev]) + '</span></div>' +
+    '<div class="d">' + (s.note ? esc(s.note) + ' · ' : '') + esc(s.worker) + ', ' + esc(fmtStamp(s.at)) + '</div></div>').join('');
+  return panel('&#128737;', 'Crop Watchguard', 'Seven-day scouting cadence · findings · beds due', null,
+    '<div class="sm" style="margin-bottom:8px;">Cadence: every ' + SCOUT_DAYS + ' days during growth · ' + due + ' of ' + rows.length + ' growing beds due</div>' + table +
+    (findings ? '<div class="sub-h">Open findings</div>' + findings : ''));
 }
 
-/* ---------- water and fertigation cost; GH-4 watch (read-only; from the dash response) ----------
-   Both sections are skipped when the data is absent, e.g. in the snapshot and sample views. */
-const WATER_BAYS = ['GH-1', 'GH-2', 'GH-3', 'GH-4'];
-const GH4_NOTE_FALLBACK = 'Recorded observations and issues only. Drainage volume is not measured here and is not estimated.';
-const fmtGal = n => n == null || n === '' || !isFinite(n) ? '—' : Number(n).toLocaleString('en-US', {maximumFractionDigits: 1}) + ' gal';
-const fmtUsd = n => n == null || n === '' || !isFinite(n) ? '—' : '$' + Number(n).toLocaleString('en-US', {minimumFractionDigits: 2, maximumFractionDigits: 2});
-// Cost per gallon shows a dash when there is no cost figure or no volume to divide by.
-const fmtPerGal = (cost, gal) => cost == null || cost === '' || !isFinite(cost) || !(Number(gal) > 0) ? '—' : '$' + Number(cost).toFixed(4);
-const SEV_WORD = ['None', 'Low', 'Moderate', 'High', 'Critical'];
+function vWorkers(D) {
+  const live = (D.sessions || []).map(s => ({who: s.name || s.worker, bed: s.bed, act: s.act, st: pillCls(s.st) === 'assigned' ? 'assigned' : pillCls(s.st),
+    started: s.start ? fmtStamp(s.start) : (s.assigned ? 'Assigned ' + fmtStamp(s.assigned) : ''), done: '', ver: '', pr: s.pr || ''}));
+  const logs = (D.log || []).map(l => ({who: l.worker, bed: l.bed, act: l.act, st: 'completed', started: '', done: l.end ? fmtStamp(l.end) : '', ver: '', pr: (l.min ? l.min + ' min' : '') + (l.qty ? ' · ' + l.qty : '')}));
+  const rows = live.concat(logs.slice(0, 40));
+  const body = rows.length ? '<table><thead><tr><th>Worker</th><th>Bed</th><th>Activity</th><th>Status</th><th>Started</th><th>Completed</th><th>Notes</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + esc(r.who) + '</td><td>' + esc(r.bed) + '</td><td>' + esc(r.act) + '</td><td><span class="pill ' + esc(r.st) + '">' + esc(r.st.toUpperCase()) + '</span></td><td>' + esc(r.started) +
+      '</td><td>' + esc(r.done) + '</td><td class="sm">' + esc(r.pr) + '</td></tr>').join('') + '</tbody></table>'
+    : none('No worker activity logged yet.');
+  return panel('&#128119;', 'Worker Location Board', 'Live sessions, then the latest finished activity', rows.length, body +
+    '<div class="note">Verification status for finished work is shown on the manager app, not in this feed yet.</div>', 'span2');
+}
+
+function vExceptions(D) {
+  const all = (D.exceptions || []).slice().sort((a, b) => (Number(b.open) - Number(a.open)) || ((b.at || 0) - (a.at || 0)));
+  const cards = all.slice(0, 20).map(e => '<div class="item-card ' + (e.open ? 'bad' : '') + '"><div class="t"><b>' + esc(e.bed || e.ref || '—') + ' · ' + esc(e.type || 'Exception') + '</b>' +
+    '<span class="pill ' + (e.open ? 'open' : 'closed') + '">' + (e.open ? 'OPEN' : 'CLOSED') + '</span></div>' +
+    '<div class="d">' + esc(e.src || '') + (e.ref ? ' · ' + esc(e.ref) : '') + (e.note ? ' · ' + esc(e.note) : '') + (e.by ? ' · ' + esc(e.by) : '') + (e.at ? ' · ' + esc(fmtStamp(e.at)) : '') + '</div></div>').join('');
+  return panel('&#9888;', 'Exception Overrides', 'Open exceptions · manager overrides', D.exceptions ? D.exceptions.filter(e => e.open).length : 0, cards || none('No open exceptions.'), '', (D.exceptions || []).some(e => e.open));
+}
+
+function vReassign() {
+  return panel('&#128260;', 'Recent Reassignments', 'Manager-initiated handoffs', null,
+    unavail('<b>Not in the greenhouse feed yet.</b> Reassignment history is written by the manager app and is not returned by the GH <code>dash</code> action.'));
+}
 
 function vWater(D) {
   const W = D.waterSummary;
-  if (!W) return '';
+  if (!W) return panel('&#128167;', 'Water and fertigation cost', 'Season volume and input cost', null, none('No water records in the feed.'), 'span2');
   const by = W.byBay || {};
   const bayRows = WATER_BAYS.map(b => {
     const x = by[b] || {}, gal = Number(x.volumeGal) || 0, runs = Number(x.runs) || 0;
     const infra = (x.infraType || 'Infrastructure not recorded') + (x.infraProfile ? ' · ' + x.infraProfile : '');
-    return '<tr><td><b>' + esc(b) + '</b><div class="sm">' + esc(infra) + '</div></td>' +
-      '<td>' + (runs ? runs : '<span class="sm">No runs this season</span>') + '</td>' +
-      '<td>' + fmtGal(gal) + '</td><td>' + fmtUsd(x.totalInputCost) + '</td><td>' + fmtPerGal(x.fertigationCostPerGal, gal) + '</td></tr>';
+    return '<tr><td><b>' + esc(b) + '</b><div class="sm">' + esc(infra) + '</div></td><td>' + (runs ? runs : '<span class="sm">No runs</span>') + '</td><td class="num">' + fmtGal(gal) + '</td><td class="num">' + fmtUsd(x.totalInputCost) + '</td><td class="num">' + fmtPerGal(x.fertigationCostPerGal, gal) + '</td></tr>';
   }).join('');
-  const kpi = (label, value) => '<div class="card"><div class="ct"><span class="sm">' + esc(label) + '</span></div><div class="nm">' + value + '</div></div>';
-  const kpis = '<div class="grid">' + kpi('Volume this season', fmtGal(W.galSeason)) + kpi('Input cost this season', fmtUsd(W.costSeason)) +
-    kpi('Cost per gallon', fmtPerGal(W.fertigationCostPerGal, W.galSeason)) + '</div>';
-  const table = '<div class="twrap"><table><thead><tr><th>Bay</th><th>Runs</th><th>Volume</th><th>Input cost</th><th>Cost per gal</th></tr></thead><tbody>' + bayRows + '</tbody></table></div>';
   const cohorts = W.byCohort || [];
-  const cohortBody = cohorts.length
-    ? '<div class="twrap"><table><thead><tr><th>Cohort</th><th>Volume</th><th>Input cost</th><th>Cost per gal</th></tr></thead><tbody>' +
-      cohorts.map(c => '<tr><td><b>' + esc(c.cohortId) + '</b><div class="sm">' + esc(c.bedId || '') + '</div></td><td>' + fmtGal(c.volumeGal) + '</td><td>' + fmtUsd(c.totalInputCost) + '</td><td>' + fmtPerGal(c.fertigationCostPerGal, c.volumeGal) + '</td></tr>').join('') +
-      '</tbody></table></div>'
-    : empty('No cohort runs logged this season.');
-  return section('Water and fertigation cost', W.seasonLabel || '', kpis + table +
-    '<h3 style="margin:18px 0 4px;font-size:16px">By cohort</h3><p class="hint">Ranked by volume, then input cost.</p>' + cohortBody);
+  const cRows = cohorts.map(c => '<tr><td><b>' + esc(c.cohortId) + '</b><div class="sm">' + esc(c.bedId || '') + '</div></td><td class="num">' + fmtGal(c.volumeGal) + '</td><td class="num">' + fmtUsd(c.totalInputCost) + '</td><td class="num">' + fmtPerGal(c.fertigationCostPerGal, c.volumeGal) + '</td></tr>').join('');
+  const body = '<div class="sum-chips"><div class="chip"><b>' + fmtGal(W.galSeason) + '</b><span>Volume this season</span></div>' +
+    '<div class="chip"><b>' + fmtUsd(W.costSeason) + '</b><span>Input cost this season</span></div>' +
+    '<div class="chip"><b>' + fmtPerGal(W.fertigationCostPerGal, W.galSeason) + '</b><span>Cost per gallon</span></div></div>' +
+    '<table><thead><tr><th>Bay</th><th>Runs</th><th class="num">Volume</th><th class="num">Input cost</th><th class="num">Cost per gal</th></tr></thead><tbody>' + bayRows + '</tbody></table>' +
+    '<div class="sub-h">By cohort</div>' + (cRows ? '<table><thead><tr><th>Cohort</th><th class="num">Volume</th><th class="num">Input cost</th><th class="num">Cost per gal</th></tr></thead><tbody>' + cRows + '</tbody></table>' : none('No cohort runs logged this season.'));
+  return panel('&#128167;', 'Water and fertigation cost', W.seasonLabel || 'This season', null, body, 'span2');
 }
 
 function vGh4(D) {
-  const G = D.gh4Watch;
-  if (!G) return '';
-  const scouts = G.scouts || [], issues = G.issues || [];
-  const sevCardCls = v => v >= 3 ? 'red' : v === 2 ? 'amber' : 'grey';
-  const scoutCards = scouts.map(s => '<div class="card ' + sevCardCls(s.sev) + '"><div class="ct"><span class="bed">' + esc(s.bed || s.bedId || '') + '</span>' +
-    '<span class="tag ' + sevCardCls(s.sev) + '">' + esc(SEV_WORD[s.sev] || 'Logged') + '</span></div>' +
-    '<div class="nm">' + esc(s.actName || 'Scouting finding') + '</div>' +
-    (s.at ? '<div class="sm">' + esc(fmtStamp(s.at)) + '</div>' : '') +
-    (s.note ? '<div class="verb">' + esc(s.note) + '</div>' : '') + '</div>');
-  const issueCards = issues.map(x => '<div class="card amber"><div class="ct"><span class="bed">' + esc(x.bed || x.bedId || 'No bed') + '</span>' +
-    '<span class="tag amber">Issue</span></div><div class="nm">' + esc(x.cat || 'Irrigation or fertigation') + '</div>' +
-    (x.at ? '<div class="sm">' + esc(fmtStamp(x.at)) + (x.ask ? ' · manager asked' : '') + '</div>' : '') +
-    (x.note ? '<div class="verb">' + esc(x.note) + '</div>' : '') + '</div>');
-  const all = scoutCards.concat(issueCards);
-  const body = all.length ? '<div class="grid">' + all.join('') + '</div>' : empty('No irrigation or fertigation scouts or issues on record.');
-  const note = G.note != null ? G.note : GH4_NOTE_FALLBACK;
-  return section('GH-4 watch', scouts.length + issues.length ? scouts.length + issues.length + ' items' : '', body + '<p class="verb">' + esc(note) + '</p>');
+  const scouts = (D.scouts || []), issues = (D.issues || []);
+  const sc = scouts.slice(0, 12).map(s => '<div class="item-card ' + (s.sev >= 3 ? 'bad' : s.sev === 2 ? 'warn' : '') + '"><div class="t"><b>' + esc(s.bed || '—') + ' · ' + esc(s.act || 'Scouting finding') + '</b>' +
+    '<span class="tag ' + sevCls(s.sev) + '">' + esc(SEV[s.sev] || 'Logged') + '</span></div><div class="d">' + (s.note ? esc(s.note) + ' · ' : '') + esc(s.worker) + (s.at ? ', ' + esc(fmtStamp(s.at)) : '') + '</div></div>').join('');
+  const is = issues.map(x => '<div class="item-card warn"><div class="t"><b>' + esc(x.bed || 'No bed') + ' · ' + esc(x.cat || 'Irrigation or fertigation') + '</b><span class="tag warn">Issue</span></div>' +
+    '<div class="d">' + (x.note ? esc(x.note) + ' · ' : '') + esc(x.worker || '') + (x.at ? ', ' + esc(fmtStamp(x.at)) : '') + (x.ask ? ' · manager asked' : '') + '</div></div>').join('');
+  return panel('&#127807;', 'GH-4 Watch', 'Irrigation and fertigation scouts and open issues', scouts.length + issues.length,
+    (sc + is) || none('No irrigation or fertigation scouts or issues on record.'), 'span2');
 }
 
+/* ---------- render ---------- */
 function render() {
   const D = S.data, X = derive(D);
-  $('app').innerHTML = vKpis(X) + vCalendars() + vPending(X) + vActive(X) + vWatch(X, D) + vWorkers(X, D) + vExceptions(X, D) + vCalendar(X, D) + vBeds(D) + vWater(D) + vGh4(D) +
-    '<p class="note">' + (S.mode === 'live' ? 'Live from the VPOS-GH sheet. Read-only; refreshes every minute or when you tap Refresh.' : S.mode === 'sample' ? 'Sample activity is illustrative and is not saved anywhere. Tap Back to live for real data.' : 'Snapshot of the planned 2027 cohorts as exported ' + esc(SNAPSHOT_DATE) + '. Tap Refresh to retry the live connection.') + '</p>';
-  CAL.mount($('gcal-host'));
+  $('app').innerHTML = vKpis(D, X) + vStateSummary(D, X) +
+    '<div class="panel-grid">' + vPending(X) + vActive(X) + vCalendar(X) + vWatchguard(X, D) + vWorkers(D) +
+    '<div class="stack">' + vExceptions(D) + vReassign() + '</div>' +
+    vWater(D) + vGh4(D) + '</div>';
+  $('sourceNote').textContent = 'Live from the VPOS-GH sheet. Read-only. Water cost and GH-4 figures match the manager app. Irrigation water monitor and hydraulic approval do not apply to the greenhouse.';
 }
-
-/* ---------- sample activity (labelled, illustrative) ---------- */
-function sampleData() {
-  const D = JSON.parse(JSON.stringify(SNAPSHOT)), t = startOfToday(), at = n => Date.now() - n * 36e5, dd = n => iso(addDays(t, n));
-  const mk = (i, over) => { const c = D.cohorts[i]; Object.assign(c, over, {bed: c.recBed}); return c; };
-  const gA = mk(14, {status: 'GROWING', ver: true, dob: dd(-34), planned: dd(-34)});
-  mk(30, {status: 'GROWING', ver: true, dob: dd(-8), planned: dd(-8)});
-  const rdy = mk(40, {status: 'HARVEST_READY', ver: true, dob: dd(-52), planned: dd(-52), hs: dd(-3), he: dd(11)});
-  const pend = mk(52, {status: 'PRE_PLANTING', ver: false, planned: dd(2)});
-  mk(60, {status: 'PRE_PLANTING', ver: true, planned: dd(6)});
-  const exc = mk(70, {status: 'PRE_PLANTING', ver: false, planned: dd(12)});
-  D.cohorts.filter(c => !c.bed).slice(0, 3).forEach((c, i) => { c.planned = dd(20 + i * 7); });
-  D.sessions = [{sid: 'S1', worker: 'lisa', name: 'Lisa Griffin', bed: rdy.bed, act: 'Harvest', st: 'ACTIVE', mins: 42, pr: ''}, {sid: 'S2', worker: 'james', name: 'James Clay', bed: gA.bed, act: 'Scouting', st: 'PAUSED', mins: 18, pr: 'Waiting on irrigation'}, {sid: 'S3', worker: 'jon', name: 'Jon Creem', bed: pend.bed, act: 'Pull Plastic & Drip', st: 'ASSIGNED', mins: ''}];
-  D.pendingWork = [{id: 'LOG-900', bed: 'GH-1-R01', act: 'Pre-Plant Flush & Sanitization', worker: 'Jessica Luka', end: at(1), min: 19, qty: '1 bed'}];
-  D.log = [{bed: 'GH-1-R01', act: 'Pre-Plant Flush & Sanitization', worker: 'Jessica Luka', end: at(1), min: 19, qty: '1 bed'}, {bed: D.cohorts[30].bed, act: 'Transplant', worker: 'Linda May', end: at(5), min: 95, qty: '120 plants'}];
-  D.scouts = [{id: 'F1', at: at(24 * 6.5), worker: 'James Clay', bed: gA.bed, cohort: '', act: 'Pest scouting', result: 'Moderate', value: '', unit: '', sev: 2, note: 'Light aphids on lower leaves', status: 'OPEN'},
-    {id: 'F2', at: at(30), worker: 'Jessica Luka', bed: rdy.bed, cohort: '', act: 'Disease scouting', result: 'High', value: '', unit: '', sev: 3, note: 'Leaf spot on two plants, isolate', status: 'OPEN'}];
-  D.scans = [{code: 'QR-0001', bed: rdy.bed, cohort: rdy.id, at: at(1)}, {code: 'QR-0002', bed: gA.bed, cohort: gA.id, at: at(3)}];
-  D.exceptions = [{src: 'Bed assignment', ref: exc.id, bed: exc.bed, type: 'Zoning: moved off recommended bed', note: 'Recommended bed unavailable', by: '', at: null, open: true},
-    {src: 'Manager override', ref: 'SESS-000009', bed: pend.bed, type: 'Pull Plastic & Drip', note: 'Done before app rollout', by: 'Chris Kenny', at: at(70), open: false}];
-  D.issues = [];
-  return D;
-}
-
-/* ---------- sign-in (managers, founders, owners) ---------- */
-function showAuth() {
-  const on = !!TOKEN;
-  $('signin').hidden = on; $('app').hidden = !on;
-  ['btnRefresh', 'btnDemo', 'btnOut', 'state'].forEach(id => { $(id).hidden = !on; });
-}
-function signOut(why) {
-  TOKEN = ''; try { sessionStorage.removeItem('ghd.token'); } catch (e) {}
-  S.mode = 'snapshot'; S.data = SNAPSHOT; S.at = null; $('app').innerHTML = ''; say(''); $('lerr').textContent = why || ''; showAuth();
-}
-function start() { showAuth(); S.mode = 'load'; setState(); render(); pull(); }
-$('lf').addEventListener('submit', async e => {
-  e.preventDefault(); $('lgo').disabled = true; $('lerr').textContent = '';
-  try {
-    const r = await api('login', {user: $('lid').value.trim(), pin: $('lpin').value.trim(), app: 'gh_dashboard'});
-    TOKEN = r.token; try { sessionStorage.setItem('ghd.token', TOKEN); } catch (x) {}
-    $('lpin').value = ''; start();
-  } catch (err) { $('lerr').textContent = err.message; }
-  finally { $('lgo').disabled = false; }
-});
-$('btnOut').addEventListener('click', () => { api('logout').catch(() => {}); signOut(''); });
 
 /* ---------- wire up ---------- */
-$('btnRefresh').addEventListener('click', () => { if (S.mode === 'sample') S.mode = 'off'; pull(true); });
-$('btnDemo').addEventListener('click', () => {
-  if (S.mode === 'sample') { S.mode = 'off'; S.data = SNAPSHOT; setState(); render(); pull(); return; }
-  S.mode = 'sample'; S.data = sampleData(); say(''); setState(); render();
-});
-if (TOKEN) start(); else showAuth();
-setInterval(() => { if (S.mode === 'live' && !document.hidden) pull(); }, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden && S.mode === 'live' && Date.now() - S.at > 30000) pull(); });
+$('liGo').addEventListener('click', doLogin);
+$('liPin').addEventListener('keydown', e => { if (e.key === 'Enter') doLogin(); });
+$('btnOut').addEventListener('click', () => signOut(''));
+$('refreshBtn').addEventListener('click', () => pull());
+setInterval(() => { if (S.data && !document.hidden) pull(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.data && Date.now() - S.at > 30000) pull(); });
+if (TOKEN) { showSignedIn(); pull(); } else { setSync('snap', 'Sign in to view'); openLogin(''); }
 </script>
 </body>
 </html>
