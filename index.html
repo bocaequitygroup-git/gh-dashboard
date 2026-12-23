@@ -126,6 +126,19 @@
   dialog label{display:block;font-size:12px;color:var(--muted);margin:10px 0 4px;}
   dialog input{width:100%;background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:8px;font-size:14px;font-family:inherit;}
   .err{color:var(--danger);font-size:12px;margin-top:8px;min-height:16px;}
+.lb-row{display:flex;gap:36px;flex-wrap:wrap;}
+.kpi .value.info{color:var(--blue);}
+.lb-filters{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end;margin:0 0 10px;}
+.lb-filters label{display:flex;flex-direction:column;gap:3px;font-size:11px;color:var(--muted);}
+.lb-filters select,.lb-filters input{background:var(--bg);border:1px solid var(--border);border-radius:6px;color:var(--text);padding:5px 7px;font-size:12px;font-family:inherit;min-width:110px;}
+.lb-note{margin-left:auto;font-size:11px;color:var(--muted);}
+.lb-link{color:var(--accent);font-weight:700;cursor:pointer;text-decoration:underline;background:none;border:none;padding:0;font-size:12px;text-align:left;font-family:inherit;}
+.twrap{overflow-x:auto;}
+.pill.over{background:rgba(224,85,61,.15);color:var(--danger);}
+.pill.under{background:rgba(74,157,224,.15);color:var(--blue);}
+.pill.at{background:rgba(61,220,132,.15);color:var(--accent);}
+.pill.unavailable{background:rgba(255,255,255,.08);color:var(--muted);}
+.err{color:var(--danger);font-size:12px;margin-top:8px;}
   footer{padding:16px 20px;text-align:center;font-size:11px;color:var(--muted);border-top:1px solid var(--border);}
 </style>
 </head>
@@ -222,7 +235,7 @@ async function pull() {
   try {
     const j = await api('dash'); delete j.ok;
     if (!TOKEN) return;
-    S.data = j; S.at = Date.now(); say(''); setSync('', 'Live · synced ' + new Date(S.at).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}));
+    S.data = j; S.at = Date.now(); await loadLabor(); say(''); setSync('', 'Live · synced ' + new Date(S.at).toLocaleTimeString([], {hour: 'numeric', minute: '2-digit'}));
     render();
   } catch (e) {
     if (!TOKEN) return;
@@ -244,7 +257,7 @@ function showSignedIn() { $('btnOut').hidden = false; $('todayLabel').textConten
 function signOut(msg) {
   api('logout').catch(() => {});
   TOKEN = ''; try { sessionStorage.removeItem('ghd.token'); } catch (e) {}
-  S.data = null; $('app').innerHTML = '<div class="empty">Sign in as a manager to see the greenhouse lifecycle.</div>';
+  S.data = null; S.labor = null; $('app').innerHTML = '<div class="empty">Sign in as a manager to see the greenhouse lifecycle.</div>';
   $('btnOut').hidden = true; setSync('off', 'Signed out'); say(msg || ''); openLogin(msg || '');
 }
 
@@ -301,8 +314,7 @@ function vKpis(D, X) {
     '<div class="kpi"><div class="label">Pending Verification</div><div class="value ' + (pend ? 'warn' : '') + '">' + pend + '</div></div>' +
     '<div class="kpi"><div class="label">Open Exceptions</div><div class="value ' + (X.openExc.length ? 'bad' : '') + '">' + X.openExc.length + '</div></div>' +
     '<div class="kpi"><div class="label">Cohorts Staged</div><div class="value">' + X.staged.length + '</div><div class="meta">' + X.proposals.length + ' awaiting bed approval</div></div>' +
-    '<div class="kpi wide"><div class="label">Labor Hours vs Budget</div>' +
-      '<div class="meta" style="margin-top:8px;">Not in the greenhouse feed yet. Labor budgets are evaluated in the ranch backend and have not been ported to the GH data tabs.</div></div>' +
+    laborKpi() +
   '</div>';
 }
 
@@ -467,8 +479,105 @@ function render() {
   $('app').innerHTML = vKpis(D, X) + vStateSummary(D, X) +
     '<div class="panel-grid">' + vPending(X) + vActive(X) + vCalendar(X) + vWatchguard(X, D) + vWorkers(D) +
     '<div class="stack">' + vExceptions(D) + vReassign() + '</div>' +
-    vWater(D) + vGh4(D) + '</div>';
+    vLabor() + vWater(D) + vGh4(D) + '</div>';
   $('sourceNote').textContent = 'Live from the VPOS-GH sheet. Read-only. Water cost and GH-4 figures match the manager app. Irrigation water monitor and hydraulic approval do not apply to the greenhouse.';
+}
+
+/* ---------- labor hours vs budget (action 'laborBudget') ---------- */
+const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
+const uniq = a => [...new Set(a.filter(Boolean))].sort();
+const hrs = h => { const r = Math.round(Number(h || 0) * 100) / 100; return (r % 1 ? r.toFixed(2) : r.toFixed(1)) + ' h'; };
+S.lb = {from: isoOf(addDays(startOfToday(), -30)), to: isoOf(startOfToday()), bay: '', bed: '', act: '', worker: '', status: 'OVER'};
+S.labor = null; S.laborErr = '';
+
+async function loadLabor() {
+  if (!TOKEN) return;
+  try { S.labor = await api('laborBudget', {from: S.lb.from, to: S.lb.to}); S.laborErr = ''; }
+  catch (e) { if (!TOKEN) return; S.laborErr = e.message; }
+}
+/* Rolls sessions up per activity. Only sessions with a budget are compared; total actual vs total budget, once per activity. */
+function lbRollup(lines) {
+  const m = {};
+  lines.forEach(x => {
+    const a = m[x.act] || (m[x.act] = {act: x.act, id: x.actId, bays: new Set(), beds: new Set(), sessions: 0, times: 0, actual: 0, budget: 0, hasB: false});
+    a.sessions++; a.bays.add(x.bay); a.beds.add(x.bed);
+    if (x.budget === null) return;
+    a.hasB = true; a.actual += x.actual; a.budget += x.budget; if (x.status === 'OVER') a.times++;
+  });
+  return Object.values(m).map(a => {
+    const d = a.hasB ? a.actual - a.budget : 0;
+    a.diff = d;
+    a.status = !a.hasB ? 'UNAVAILABLE' : Math.abs(d) < 0.005 ? 'AT' : d > 0 ? 'OVER' : 'UNDER';
+    return a;
+  });
+}
+function laborKpi() {
+  const L = S.labor, head = '<div class="label">Labor Hours vs Budget <span class="sm">' + (L ? esc(L.from) + ' to ' + esc(L.to) : '') + '</span></div>';
+  if (!L) return '<div class="kpi wide">' + head + '<div class="meta">' + esc(S.laborErr || 'Loading labor budget…') + '</div></div>';
+  const acts = lbRollup(L.lines), over = acts.filter(a => a.status === 'OVER'), under = acts.filter(a => a.status === 'UNDER'), at = acts.filter(a => a.status === 'AT');
+  const oh = over.reduce((s, a) => s + a.diff, 0), uh = under.reduce((s, a) => s - a.diff, 0);
+  return '<div class="kpi wide">' + head +
+    '<div class="lb-row"><div><div class="value bad">' + over.length + '</div><div class="meta">Over budget' + (over.length ? ' · +' + hrs(oh) : '') + '</div></div>' +
+    '<div><div class="value info">' + under.length + '</div><div class="meta">Under budget' + (under.length ? ' · ' + hrs(uh) + ' left' : '') + '</div></div>' +
+    '<div><div class="value ok">' + at.length + '</div><div class="meta">Match budget</div></div></div>' +
+    '<div class="meta" style="margin-top:8px">Each activity is compared once: total actual hours vs total budget.' +
+    (L.uncovered.length ? ' ' + L.uncovered.length + ' active activities have no budget and are not counted.' : '') + '</div></div>';
+}
+function lbSet(k, v) {
+  S.lb[k] = v;
+  if (k === 'bay') S.lb.bed = '';
+  if (k === 'from' || k === 'to') { loadLabor().then(() => { if (S.data) render(); }); return; }
+  if (S.data) render();
+}
+function lbAct(name) { S.lb.act = name; S.lb.status = ''; if (S.data) render(); $('lbPanel') && $('lbPanel').scrollIntoView({behavior: 'smooth', block: 'start'}); }
+
+function vLabor() {
+  const L = S.labor, lb = S.lb;
+  if (!L) return panel('&#9201;', 'Labor Hours vs Budget', 'Completed sessions vs the activity budget', null,
+    S.laborErr ? '<div class="err">' + esc(S.laborErr) + '</div>' : '<div class="empty">Loading labor budget…</div>', 'span2').replace('<div class="panel ', '<div id="lbPanel" class="panel ');
+  const sel = (k, label, opts) => '<label>' + label + '<select onchange="lbSet(\'' + k + '\', this.value)"><option value="">All</option>' +
+    opts.map(o => '<option value="' + esc(o) + '"' + (lb[k] === o ? ' selected' : '') + '>' + esc(o) + '</option>').join('') + '</select></label>';
+  const bays = uniq(L.lines.map(x => x.bay)), beds = uniq(L.lines.map(x => x.bed)), acts = uniq(L.lines.map(x => x.act)), workers = uniq(L.lines.map(x => x.name));
+  const base = L.lines.filter(x => (!lb.bay || x.bay === lb.bay) && (!lb.bed || x.bed === lb.bed) && (!lb.act || x.act === lb.act) && (!lb.worker || x.name === lb.worker));
+  const shown = base.filter(x => !lb.status || x.status === lb.status);
+  const roll = lbRollup(base).sort((a, b) => ((a.status === 'OVER' ? 0 : 1) - (b.status === 'OVER' ? 0 : 1)) || (b.diff - a.diff));
+  const overAll = lbRollup(L.lines).filter(a => a.status === 'OVER').length;
+
+  const statusOpts = [['', 'All'], ['OVER', 'Over budget'], ['UNDER', 'Under budget'], ['AT', 'On budget'], ['UNAVAILABLE', 'No budget']]
+    .map(o => '<option value="' + o[0] + '"' + (lb.status === o[0] ? ' selected' : '') + '>' + o[1] + '</option>').join('');
+  const ctl = '<div class="lb-filters">' +
+    '<label>From<input type="date" value="' + esc(lb.from) + '" onchange="lbSet(\'from\', this.value)"></label>' +
+    '<label>To<input type="date" value="' + esc(lb.to) + '" onchange="lbSet(\'to\', this.value)"></label>' +
+    sel('bay', 'Bay', bays) + sel('bed', 'Bed', beds) + sel('act', 'Activity', acts) + sel('worker', 'Worker', workers) +
+    '<label>Sessions<select onchange="lbSet(\'status\', this.value)">' + statusOpts + '</select></label>' +
+    '<span class="lb-note">' + L.lines.length + ' sessions in range' + (L.missingElapsed ? ' · ' + L.missingElapsed + ' with no time (counted as 0)' : '') + '</span></div>';
+
+  const actRows = roll.map(a => '<tr><td><button class="lb-link" data-a="' + esc(a.act) + '" onclick="lbAct(this.dataset.a)">' + esc(a.act) + '</button>' +
+      (a.id ? '<div class="sm">' + esc(a.id) + '</div>' : '') + '</td>' +
+    '<td>' + esc([...a.bays].join(', ')) + '</td><td class="num">' + a.beds.size + '</td><td class="num">' + (a.times || '') + '</td>' +
+    '<td class="num">' + (a.hasB ? hrs(a.actual) : '—') + '</td><td class="num">' + (a.hasB ? hrs(a.budget) : '<span class="sm">No budget</span>') + '</td>' +
+    '<td class="num"' + (a.status === 'OVER' ? ' style="color:var(--danger);font-weight:700"' : '') + '>' +
+      (a.status === 'OVER' ? '+' + hrs(a.diff) : a.status === 'UNDER' ? hrs(-a.diff) + ' under' : a.status === 'AT' ? 'On budget' : '—') + '</td></tr>').join('');
+  const actTable = roll.length ? '<div class="twrap"><table><thead><tr><th>Activity</th><th>Bay</th><th class="num">Beds</th><th class="num">Times over</th><th class="num">Actual</th><th class="num">Budget</th><th class="num">Over / under</th></tr></thead><tbody>' + actRows + '</tbody></table></div>'
+    : none('No completed sessions match these filters.');
+
+  const dv = x => x.budget === null ? -Infinity : x.actual - x.budget;
+  const pillLbl = {OVER: 'Over', UNDER: 'Under', AT: 'On budget', UNAVAILABLE: 'No budget'};
+  const sesRows = shown.slice().sort((a, b) => (dv(b) > dv(a) ? 1 : dv(b) < dv(a) ? -1 : 0)).slice(0, 200).map(x =>
+    '<tr><td>' + esc(x.date) + '</td><td>' + esc(x.bed) + '</td><td>' + esc(x.act) + '</td><td>' + esc(x.name) + '</td>' +
+    '<td class="num">' + hrs(x.actual) + '</td><td class="num">' + (x.budget === null ? '<span class="sm">No budget</span>' : hrs(x.budget)) + '</td>' +
+    '<td><span class="pill ' + x.status.toLowerCase() + '">' + pillLbl[x.status] + '</span></td></tr>').join('');
+  const sesTable = sesRows ? '<div class="twrap"><table><thead><tr><th>Date</th><th>Bed</th><th>Activity</th><th>Worker</th><th class="num">Actual</th><th class="num">Budget</th><th>Status</th></tr></thead><tbody>' + sesRows + '</tbody></table></div>' +
+    (shown.length > 200 ? '<div class="note">Showing the 200 largest of ' + shown.length + ' sessions. Narrow the filters to see the rest.</div>' : '')
+    : none('No sessions match these filters.');
+
+  const uncov = L.uncovered.length ? '<div class="note">No labor budget for: ' + esc(L.uncovered.join(', ')) + '. Add Budget_Min_Per_Bed in ACTIVITIES_REFERENCE_budgets.</div>' : '';
+  const note = '<div class="note">Each session is compared to its budget per bed, as entered in ACTIVITIES_REFERENCE_budgets. ' +
+    'Harvest variance is per session, not adjusted for yield weight.</div>';
+  const body = ctl + actTable + '<div class="sub-h">Sessions (largest difference first)</div>' + sesTable + uncov + note +
+    (S.laborErr ? '<div class="err">' + esc(S.laborErr) + '</div>' : '');
+  return panel('&#9201;', 'Labor Hours vs Budget', 'Completed sessions vs the activity budget, rolled up per activity', overAll, body, 'span2', overAll > 0)
+    .replace('<div class="panel ', '<div id="lbPanel" class="panel ');
 }
 
 /* ---------- wire up ---------- */
