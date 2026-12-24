@@ -368,15 +368,33 @@ function vPending(X) {
 S.vsel = new Set();
 function vPick(id, on) { if (on) S.vsel.add(id); else S.vsel.delete(id); render(); }
 function vAll(on) { S.vsel = new Set(on ? (S.data.pendingWork || []).filter(l => l.verifiable !== false).map(l => l.id) : []); render(); }
+/* Progress popup for verification: a bar while saving, then the result with OK. */
+function vPop(title) {
+  let d = $('vpop');
+  if (!d) { d = document.createElement('dialog'); d.id = 'vpop'; d.addEventListener('cancel', e => { if (d.dataset.busy) e.preventDefault(); }); document.body.appendChild(d); }
+  d.innerHTML = '<h2 style="font-size:15px;margin:0 0 10px"></h2><progress style="width:100%"></progress><div role="status" style="margin:10px 0;white-space:pre-wrap"></div><div style="text-align:right"><button type="button" class="btn" disabled>OK</button></div>';
+  const q = x => d.querySelector(x), msg = q('[role=status]'), ok = q('button');
+  q('h2').textContent = title; d.dataset.busy = '1'; ok.onclick = () => d.close(); if (!d.open) d.showModal();
+  let n = 0; msg.textContent = 'Saving… 0 s';
+  const tick = setInterval(() => { msg.textContent = 'Saving… ' + (++n) + ' s'; }, 1000);
+  return (heading, text) => { clearInterval(tick); delete d.dataset.busy; q('h2').textContent = heading; q('progress').remove(); msg.textContent = text; ok.disabled = false; ok.focus(); };
+}
 async function verifyIds(action, ids) {
   if (!ids.length || S.verifying) return;
-  S.verifying = true; say('Saving…');
-  let msg = '';
-  try { const j = await api(action, {ids}); const sk = j.skipped || []; if (sk.length) msg = 'Skipped ' + sk.length + ': ' + sk.map(x => x.reason).join(' '); S.vsel.clear(); }
-  catch (e) { msg = e.message.split(' | ')[0]; }
-  S.verifying = false;
+  S.verifying = true;
+  const check = action === 'checkPortion', end = vPop(check ? 'Checking portion' : 'Verifying ' + ids.length + (ids.length > 1 ? ' activities' : ' activity'));
+  let heading, text;
+  try {
+    const j = await api(action, {ids}), sk = j.skipped || [], done = ids.length - sk.length;
+    heading = done > 0 ? '✓ Completed' : '✗ Not completed';
+    text = check ? 'Portion checked.' + (j.verified ? ' The activity is now verified.' : '') : done + ' verified.';
+    if (sk.length) text += '\n' + sk.length + ' skipped: ' + sk.map(x => x.reason).join(' ');
+    S.vsel.clear();
+  } catch (e) { heading = '✗ Not completed'; text = e.message.split(' | ')[0]; }
+  while (S.busy) await new Promise(r => setTimeout(r, 300));   // let a running refresh finish, then reload the list
   await pull();
-  say(msg, msg ? 'err' : '');
+  S.verifying = false;
+  end(heading, text);
 }
 
 function vActive(X) {
