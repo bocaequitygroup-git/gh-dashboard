@@ -36,7 +36,11 @@
   #msg.bad{color:var(--danger);}
   #msg:empty{display:none;}
 
-  main{padding:20px;max-width:1400px;margin:0 auto;}
+  main{padding:12px;}
+  .top-row{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);gap:10px;align-items:start;margin-bottom:12px;}
+  .top-row .kpi-grid{margin-bottom:0;align-items:start;gap:10px;}
+  #lbPanel{max-height:545px;overflow:auto;}
+  @media(max-width:1100px){.top-row{grid-template-columns:minmax(0,1fr);}}
   .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
   @media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
   .kpi{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px;}
@@ -314,7 +318,6 @@ function vKpis(D, X) {
     '<div class="kpi"><div class="label">Pending Verification</div><div class="value ' + (pend ? 'warn' : '') + '">' + pend + '</div></div>' +
     '<div class="kpi"><div class="label">Open Exceptions</div><div class="value ' + (X.openExc.length ? 'bad' : '') + '">' + X.openExc.length + '</div></div>' +
     '<div class="kpi"><div class="label">Cohorts Staged</div><div class="value">' + X.staged.length + '</div><div class="meta">' + X.proposals.length + ' awaiting bed approval</div></div>' +
-    laborKpi() +
   '</div>';
 }
 
@@ -476,10 +479,12 @@ function vGh4(D) {
 /* ---------- render ---------- */
 function render() {
   const D = S.data, X = derive(D);
-  $('app').innerHTML = vKpis(D, X) + vStateSummary(D, X) +
+  const top = $('lbPanel') ? $('lbPanel').scrollTop : 0;
+  $('app').innerHTML = '<div class="top-row">' + vKpis(D, X) + vLabor() + '</div>' + vStateSummary(D, X) +
     '<div class="panel-grid">' + vPending(X) + vActive(X) + vCalendar(X) + vWatchguard(X, D) + vWorkers(D) +
     '<div class="stack">' + vExceptions(D) + vReassign() + '</div>' +
-    vLabor() + vWater(D) + vGh4(D) + '</div>';
+    vWater(D) + vGh4(D) + '</div>';
+  $('lbPanel').scrollTop = top;
   $('sourceNote').textContent = 'Live from the VPOS-GH sheet. Read-only. Water cost and GH-4 figures match the manager app. Irrigation water monitor and hydraulic approval do not apply to the greenhouse.';
 }
 
@@ -511,18 +516,6 @@ function lbRollup(lines) {
     return a;
   });
 }
-function laborKpi() {
-  const L = S.labor, head = '<div class="label">Labor Hours vs Budget <span class="sm">' + (L ? esc(L.from) + ' to ' + esc(L.to) : '') + '</span></div>';
-  if (!L) return '<div class="kpi wide">' + head + '<div class="meta">' + esc(S.laborErr || 'Loading labor budget…') + '</div></div>';
-  const acts = lbRollup(L.lines), over = acts.filter(a => a.status === 'OVER'), under = acts.filter(a => a.status === 'UNDER'), at = acts.filter(a => a.status === 'AT');
-  const oh = over.reduce((s, a) => s + a.diff, 0), uh = under.reduce((s, a) => s - a.diff, 0);
-  return '<div class="kpi wide">' + head +
-    '<div class="lb-row"><div><div class="value bad">' + over.length + '</div><div class="meta">Over budget' + (over.length ? ' · +' + hrs(oh) : '') + '</div></div>' +
-    '<div><div class="value info">' + under.length + '</div><div class="meta">Under budget' + (under.length ? ' · ' + hrs(uh) + ' left' : '') + '</div></div>' +
-    '<div><div class="value ok">' + at.length + '</div><div class="meta">Match budget</div></div></div>' +
-    '<div class="meta" style="margin-top:8px">Each activity is compared once: total actual hours vs total budget.' +
-    (L.uncovered.length ? ' ' + L.uncovered.length + ' active activities have no budget and are not counted.' : '') + '</div></div>';
-}
 function lbSet(k, v) {
   S.lb[k] = v;
   if (k === 'bay') S.lb.bed = '';
@@ -534,7 +527,7 @@ function lbAct(name) { S.lb.act = name; S.lb.status = ''; if (S.data) render(); 
 function vLabor() {
   const L = S.labor, lb = S.lb;
   const link = (label, attrs) => '<button type="button" class="lb-link" style="color:var(--accent);text-decoration:underline" ' + attrs + '>' + label + '</button>';
-  const wrap = body => '<div id="lbPanel" class="panel span2"><div class="panel-body">' +
+  const wrap = body => '<div id="lbPanel" class="panel"><div class="panel-body">' +
     '<div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><h2 style="font-size:15px;margin:0;flex:1">Activities over budget</h2>' +
     link('Refresh', 'onclick="loadLabor().then(render)"') + link(lb.hidden ? 'Show' : 'Hide', 'onclick="S.lb.hidden=!S.lb.hidden;render()"') + '</div>' +
     (lb.hidden ? '' : body) + '</div></div>';
@@ -573,7 +566,7 @@ function vLabor() {
     '<td>' + links('bay', a.bays, 4) + '</td><td>' + links('bed', a.beds, 4) + '</td><td class="num">' + a.times + '</td>' +
     '<td class="num">' + hrs(a.actual) + '</td><td class="num">' + hrs(a.budget) + '</td>' +
     '<td class="num" style="color:var(--danger);font-weight:700">+' + hrs(a.actual - a.budget) + '</td></tr>').join('');
-  const table = rows ? '<div class="sm" style="margin-bottom:4px">By activity</div><div class="twrap" style="max-height:420px;overflow:auto"><table><thead><tr><th>Activity</th><th>Block</th><th>Bed</th><th class="num">Times over</th><th class="num">Actual</th><th class="num">Budget</th><th class="num">Over by</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+  const table = rows ? '<div class="sm" style="margin-bottom:4px">By activity</div><div class="twrap"><table><thead><tr><th>Activity</th><th>Block</th><th>Bed</th><th class="num">Times over</th><th class="num">Actual</th><th class="num">Budget</th><th class="num">Over by</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
     : none('No activities are over budget for these filters.');
   return wrap(ctl + tiles + table + (S.laborErr ? '<div class="err">' + esc(S.laborErr) + '</div>' : ''));
 }
