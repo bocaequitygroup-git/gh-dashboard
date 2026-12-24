@@ -40,6 +40,8 @@
   .top-row{display:grid;grid-template-columns:minmax(0,8fr) minmax(0,5fr);gap:10px;align-items:start;margin-bottom:12px;}
   .top-row .kpi-grid{margin-bottom:0;align-items:start;gap:10px;}
   #lbPanel{max-height:545px;overflow:auto;}
+  .panel-grid.boards{margin-bottom:12px;}
+  .panel.board .panel-body{max-height:440px;overflow:auto;}
   @media(max-width:1100px){.top-row{grid-template-columns:minmax(0,1fr);}}
   .kpi-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-bottom:20px;}
   @media(max-width:800px){.kpi-grid{grid-template-columns:repeat(2,1fr);}}
@@ -153,7 +155,7 @@
     <div class="badge">GH</div>
     <div>
       <h1>GH Lifecycle Dashboard</h1>
-      <div class="sub">VPOS greenhouse · read-only</div>
+      <div class="sub">VPOS greenhouse</div>
     </div>
   </div>
   <div class="status-block">
@@ -312,7 +314,7 @@ function bedStates(D, X) {
 /* ---------- sections ---------- */
 function vKpis(D, X) {
   const total = (D.beds || []).length, readyBeds = new Set(X.ready.map(c => c.bed)).size;
-  const pend = X.pending.length + X.bedPrep.length;
+  const pend = X.bedPrep.length;
   return '<div class="kpi-grid">' +
     '<div class="kpi"><div class="label">Beds Verified Ready</div><div class="value ok">' + readyBeds + ' <small>of ' + total + '</small></div></div>' +
     '<div class="kpi"><div class="label">Pending Verification</div><div class="value ' + (pend ? 'warn' : '') + '">' + pend + '</div></div>' +
@@ -341,19 +343,40 @@ function vStateSummary(D, X) {
 }
 
 function vPending(X) {
-  const cards = X.pending.slice().sort((a, b) => (a.planD || 0) - (b.planD || 0)).map(c => {
-    const d = c.planD ? diffDays(c.planD, X.today) : null;
-    const late = d !== null && d <= 3;
-    return '<div class="item-card ' + (late ? 'bad' : 'warn') + '"><div class="t"><b>' + esc(c.bed) + ' · ' + esc(c.crop) + '</b>' +
-      '<span class="tag ' + (late ? 'bad' : 'warn') + '">' + (d === null ? 'No date' : d < 0 ? Math.abs(d) + ' d overdue' : d === 0 ? 'Plant today' : 'in ' + d + ' d') + '</span></div>' +
-      '<div class="d">Planting · ' + esc(c.id) + ' · planned ' + esc(fmtDay(c.planD) || 'unscheduled') + '. Waiting for a manager to verify the bed is ready.</div></div>';
+  const L = X.bedPrep, info = S.data.actInfo || {}, sel = S.vsel;
+  const hm = m => Math.floor(Math.round(m) / 60) + ':' + String(Math.round(m) % 60).padStart(2, '0');
+  const cards = L.map(l => {
+    const a = info[l.act] || {}, solo = l.verifiable !== false, check = !solo && l.portionStatus === 'AWAITING_CHECK';
+    const min = l.min === '' || l.min == null ? null : Number(l.min), bud = l.budget === '' || l.budget == null ? null : Number(l.budget);
+    const btn = solo ? '<button class="btn secondary" onclick="verifyIds(\'verifyWork\', [this.dataset.id])" data-id="' + esc(l.id) + '">Verify</button>'
+      : check ? '<button class="btn secondary" onclick="verifyIds(\'checkPortion\', [this.dataset.id])" data-id="' + esc(l.id) + '">Check portion</button>' : '';
+    return '<div style="display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--border);padding:10px 0">' +
+      '<input type="checkbox" aria-label="Select" data-id="' + esc(l.id) + '"' + (solo ? '' : ' disabled') + (solo && sel.has(l.id) ? ' checked' : '') + ' onchange="vPick(this.dataset.id, this.checked)">' +
+      '<div style="flex:1;min-width:0"><div><b>' + esc((a.id ? a.id + ': ' : '') + l.act) + '</b> <span class="sm">Bed ' + esc(l.bed) + '</span> ' +
+      '<span class="tag warn">' + (solo ? 'Waiting for your verification' : check ? 'Shared work: check this portion' : 'Shared work: waiting for others') + '</span></div>' +
+      (a.desc ? '<div class="sm">' + esc(a.desc) + '</div>' : '') +
+      '<div class="sm">Completed by <b>' + esc(l.worker || 'a worker') + '</b>' + (l.end ? ' · ' + esc(fmtStamp(l.end)) : '') + (l.qty ? ' · ' + esc(l.qty) : '') + '</div>' +
+      (min === null ? '' : '<div class="sm">Time taken <b>' + hm(min) + '</b>' + (bud === null ? '' : ' vs budget <b>' + hm(bud) + '</b>' + (min > bud ? ' · <b style="color:var(--warn)">' + hm(min - bud) + ' over budget</b>' : '')) + '</div>') +
+      '</div>' + btn + '</div>';
   }).join('');
-  const prep = X.bedPrep.map(l => '<div class="item-card warn"><div class="t"><b>' + esc(l.bed) + ' · ' + esc(l.act) + '</b><span class="tag warn">Bed verification</span></div>' +
-    '<div class="d">Done by ' + esc(l.worker || 'a worker') + (l.end ? ' · ' + esc(fmtStamp(l.end)) : '') + (l.min ? ' · ' + esc(l.min) + ' min' : '') +
-    '. Waiting for a manager to verify.</div></div>').join('');
-  const n = X.pending.length + X.bedPrep.length;
-  return panel('&#128209;', 'Pending Field Verification', 'Plantings waiting on bed verification · bed prep waiting on a manager', n,
-    (cards + prep) || none('Nothing is waiting. Cohorts appear here once a bed is assigned; bed prep appears after a worker finishes it.'), '', n > 0);
+  const n = L.filter(l => l.verifiable !== false && sel.has(l.id)).length;
+  const bar = '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" onclick="vAll(true)">Select all</button><button class="btn secondary" onclick="vAll(false)">Clear</button>' +
+    '<button class="btn" onclick="verifyIds(\'verifyWork\', [...S.vsel])"' + (n ? '' : ' disabled style="opacity:.5"') + '>Verify selected' + (n ? ' (' + n + ')' : '') + '</button></div>';
+  return panel('&#128209;', 'Pending Field Verification', 'Activities waiting for your verification', L.length,
+    L.length ? bar + cards : none('No activities are waiting for verification.'), 'board', L.length > 0).replace('<div class="panel ', '<div id="pvPanel" class="panel ');
+}
+S.vsel = new Set();
+function vPick(id, on) { if (on) S.vsel.add(id); else S.vsel.delete(id); render(); }
+function vAll(on) { S.vsel = new Set(on ? (S.data.pendingWork || []).filter(l => l.verifiable !== false).map(l => l.id) : []); render(); }
+async function verifyIds(action, ids) {
+  if (!ids.length || S.verifying) return;
+  S.verifying = true; say('Saving…');
+  let msg = '';
+  try { const j = await api(action, {ids}); const sk = j.skipped || []; if (sk.length) msg = 'Skipped ' + sk.length + ': ' + sk.map(x => x.reason).join(' '); S.vsel.clear(); }
+  catch (e) { msg = e.message.split(' | ')[0]; }
+  S.verifying = false;
+  await pull();
+  say(msg, msg ? 'err' : '');
 }
 
 function vActive(X) {
@@ -431,7 +454,7 @@ function vWorkers(D) {
       '</td><td>' + esc(r.done) + '</td><td class="sm">' + esc(r.pr) + '</td></tr>').join('') + '</tbody></table>'
     : none('No worker activity logged yet.');
   return panel('&#128119;', 'Worker Location Board', 'Live sessions, then the latest finished activity', rows.length, body +
-    '<div class="note">Verification status for finished work is shown on the manager app, not in this feed yet.</div>', 'span2');
+    '', 'board').replace('<div class="panel ', '<div id="wkPanel" class="panel ');
 }
 
 function vExceptions(D) {
@@ -477,22 +500,24 @@ function vGh4(D) {
 }
 
 /* ---------- render ---------- */
+const scroller = id => id === 'lbPanel' ? $(id) : $(id.replace('Body', 'Panel'))?.querySelector('.panel-body');
 function render() {
   const D = S.data, X = derive(D);
-  const top = $('lbPanel') ? $('lbPanel').scrollTop : 0;
-  $('app').innerHTML = '<div class="top-row">' + vKpis(D, X) + vLabor() + '</div>' + vStateSummary(D, X) +
-    '<div class="panel-grid">' + vPending(X) + vActive(X) + vCalendar(X) + vWatchguard(X, D) + vWorkers(D) +
+  const keep = ['lbPanel', 'pvBody', 'wkBody'], tops = keep.map(id => { const el = scroller(id); return el ? el.scrollTop : 0; });
+  $('app').innerHTML = '<div class="top-row">' + vKpis(D, X) + vLabor() + '</div>' +
+    '<div class="panel-grid boards">' + vPending(X) + vWorkers(D) + '</div>' + vStateSummary(D, X) +
+    '<div class="panel-grid">' + vActive(X) + vCalendar(X) + vWatchguard(X, D) +
     '<div class="stack">' + vExceptions(D) + vReassign() + '</div>' +
     vWater(D) + vGh4(D) + '</div>';
-  $('lbPanel').scrollTop = top;
-  $('sourceNote').textContent = 'Live from the VPOS-GH sheet. Read-only. Water cost and GH-4 figures match the manager app. Irrigation water monitor and hydraulic approval do not apply to the greenhouse.';
+  keep.forEach((id, i) => { const el = scroller(id); if (el) el.scrollTop = tops[i]; });
+  $('sourceNote').textContent = 'Live from the VPOS-GH sheet. Activity verification is the only change made from this page. Water cost and GH-4 figures match the manager app. Irrigation water monitor and hydraulic approval do not apply to the greenhouse.';
 }
 
 /* ---------- labor hours vs budget (action 'laborBudget') ---------- */
 const isoOf = d => d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0');
 const uniq = a => [...new Set(a.filter(Boolean))].sort();
 const hrs = h => { const r = Math.round(Number(h || 0) * 100) / 100; return (r % 1 ? r.toFixed(2) : r.toFixed(1)) + ' h'; };
-S.lb = {from: isoOf(addDays(startOfToday(), -30)), to: isoOf(startOfToday()), bay: '', bed: '', act: '', worker: '', status: 'OVER'};
+S.lb = {from: isoOf(addDays(startOfToday(), -30)), to: isoOf(startOfToday()), bay: '', bed: '', act: '', worker: '', status: 'OVER', hidden: true};
 S.labor = null; S.laborErr = '';
 
 async function loadLabor() {
@@ -528,9 +553,17 @@ function vLabor() {
   const L = S.labor, lb = S.lb;
   const link = (label, attrs) => '<button type="button" class="lb-link" style="color:var(--accent);text-decoration:underline" ' + attrs + '>' + label + '</button>';
   const wrap = body => '<div id="lbPanel" class="panel"><div class="panel-body">' +
-    '<div style="display:flex;gap:14px;align-items:center;margin-bottom:10px"><h2 style="font-size:15px;margin:0;flex:1">Activities over budget</h2>' +
-    link('Refresh', 'onclick="loadLabor().then(render)"') + link(lb.hidden ? 'Show' : 'Hide', 'onclick="S.lb.hidden=!S.lb.hidden;render()"') + '</div>' +
+    '<div style="display:flex;gap:14px;align-items:center"><h2 style="font-size:13px;margin:0;flex:1">Labor Hours vs Budget <span class="sm">' + (L ? esc(L.from) + ' to ' + esc(L.to) : '') + '</span></h2>' +
+    link('Refresh', 'onclick="loadLabor().then(render)"') + '</div>' + summary() +
+    '<div style="margin:8px 0">' + link((lb.hidden ? '▸ Show' : '▾ Hide') + ' activities over budget' + (L ? ' (' + L.lines.filter(x => x.status === 'OVER').length + ')' : ''), 'onclick="S.lb.hidden=!S.lb.hidden;render()"') + '</div>' +
     (lb.hidden ? '' : body) + '</div></div>';
+  function summary() {
+    if (!L) return '';
+    const acts = lbRollup(L.lines), of = st => acts.filter(a => a.status === st), diff = st => Math.abs(of(st).reduce((n, a) => n + a.diff, 0));
+    const cell = (n, color, text) => '<div><div style="font-size:20px;font-weight:700;color:var(' + color + ')">' + n + '</div><div class="sm">' + text + '</div></div>';
+    return '<div style="display:flex;gap:22px;flex-wrap:wrap;margin-top:6px">' + cell(of('OVER').length, '--danger', 'Over budget · +' + hrs(diff('OVER'))) +
+      cell(of('UNDER').length, '--blue', 'Under budget · ' + hrs(diff('UNDER')) + ' left') + cell(of('AT').length, '--accent', 'Match budget') + '</div>';
+  }
   if (!L) return wrap(S.laborErr ? '<div class="err">' + esc(S.laborErr) + '</div>' : '<div class="empty">Loading labor budget…</div>');
 
   const sel = (k, label, all, opts) => '<label>' + label + '<select onchange="lbSet(\'' + k + '\', this.value)"><option value="">' + all + '</option>' +
