@@ -598,6 +598,8 @@ function vLabor() {
   over.forEach(x => {
     const a = m[x.act] || (m[x.act] = {act: x.act, id: x.actId, bays: [], beds: [], times: 0, actual: 0, budget: 0});
     a.times++; a.actual += x.actual; a.budget += x.budget; a.bays.push(x.bay); a.beds.push(x.bed);
+    if (x.startDay && (!a.startDay || x.startDay < a.startDay)) a.startDay = x.startDay;
+    const endD = x.endDay || x.startDay; if (endD && (!a.endDay || endD > a.endDay)) a.endDay = endD;
   });
   const roll = Object.values(m).sort((a, b) => (b.actual - b.budget) - (a.actual - a.budget));
   const total = roll.reduce((s, a) => s + a.actual - a.budget, 0);
@@ -613,11 +615,14 @@ function vLabor() {
     return shown.map(v => link(esc(v), 'data-v="' + esc(v) + '" onclick="lbSet(\'' + k + '\', this.dataset.v)"')).join(', ') +
       (u.length > max ? ' <span class="sm">+' + (u.length - max) + ' more</span>' : '');
   };
+  const fmtD = s => new Date(s + 'T12:00:00').toLocaleDateString('en-US', {month: 'short', day: 'numeric'});
+  const dateRange = a => !a.startDay ? '—' : (a.endDay && a.endDay !== a.startDay ? fmtD(a.startDay) + ' – ' + fmtD(a.endDay) : fmtD(a.startDay));
   const rows = roll.map(a => '<tr><td><b>' + esc(a.act) + '</b>' + (a.id ? '<div class="sm">' + esc(a.id) + '</div>' : '') + '</td>' +
+    '<td style="white-space:nowrap">' + dateRange(a) + '</td>' +
     '<td>' + links('bay', a.bays, 4) + '</td><td>' + links('bed', a.beds, 4) + '</td><td class="num">' + a.times + '</td>' +
     '<td class="num">' + hrs(a.actual) + '</td><td class="num">' + hrs(a.budget) + '</td>' +
     '<td class="num" style="color:var(--danger);font-weight:700">+' + hrs(a.actual - a.budget) + '</td></tr>').join('');
-  const table = rows ? '<div class="sm" style="margin-bottom:4px">By activity</div><div class="twrap"><table><thead><tr><th>Activity</th><th>Block</th><th>Bed</th><th class="num">Times over</th><th class="num">Actual</th><th class="num">Budget</th><th class="num">Over by</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
+  const table = rows ? '<div class="sm" style="margin-bottom:4px">By activity</div><div class="twrap"><table><thead><tr><th>Activity</th><th>Start – end</th><th>Block</th><th>Bed</th><th class="num">Times over</th><th class="num">Actual</th><th class="num">Budget</th><th class="num">Over by</th></tr></thead><tbody>' + rows + '</tbody></table></div>'
     : none('No activities are over budget for these filters.');
   return wrap(ctl + tiles + table + (S.laborErr ? '<div class="err">' + esc(S.laborErr) + '</div>' : ''));
 }
