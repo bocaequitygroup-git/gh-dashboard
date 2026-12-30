@@ -146,17 +146,20 @@
 .pill.unavailable{background:rgba(255,255,255,.08);color:var(--muted);}
 .err{color:var(--danger);font-size:12px;margin-top:8px;}
   footer{padding:16px 20px;text-align:center;font-size:11px;color:var(--muted);border-top:1px solid var(--border);}
-  #wkPanel{--panel:#F7F5EE;--panel2:#FAF9F5;--border:#DDD8C8;--text:#1b2a22;--muted:#5d6d64;--accent:#2E7D2C;background:#F7F5EE;color:#1b2a22;border-color:#DDD8C8;color-scheme:light;}
+  #wkPanel{--panel:#D6D3C4;--panel2:#DFDCCF;--border:#B9B4A0;--text:#1b2a22;--muted:#43524a;--accent:#2E7D2C;background:#D6D3C4;color:#1b2a22;border-color:#B9B4A0;color-scheme:light;}
   #wkPanel h2{color:#1B3B2B;}
-  #wkPanel .pill.active{background:#E2F0E2;color:#1E6B24;}
-  #wkPanel .pill.completed{background:#E6E2D6;color:#4d4b42;}
-  #wkPanel .pill.paused{background:#FDEECC;color:#8a520a;}
-  #wkPanel .pill.assigned{background:#fff;color:#5d6d64;border:1px solid #DDD8C8;}
+  #wkPanel .pill.active{background:#C3D9BF;color:#1E6B24;}
+  #wkPanel .pill.completed{background:#C7C3B1;color:#4d4b42;}
+  #wkPanel .pill.paused{background:#E8D3A4;color:#8a520a;}
+  #wkPanel .pill.assigned{background:#DFDCCF;color:#43524a;border:1px solid #B9B4A0;}
   .wk-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;}
-  .wk-bar select,.wk-pill{font:inherit;font-size:12px;border:1px solid #DDD8C8;border-radius:99px;background:#FAF9F5;color:#1b2a22;padding:4px 12px;cursor:pointer;}
+  .wk-bar select,.wk-pill{font:inherit;font-size:12px;border:1px solid #B9B4A0;border-radius:99px;background:#DFDCCF;color:#1b2a22;padding:4px 12px;cursor:pointer;}
   .wk-pill.on{background:#1B3B2B;border-color:#1B3B2B;color:#fff;}
   .wk-more{margin-top:8px;}
   .wk-link{background:none;border:none;color:#2E7D2C;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;}
+  #wkPanel .panel-head{border-color:#B9B4A0;}
+  .wk-date{font-size:12px;color:#43524a;}
+  .wk-date input{font:inherit;font-size:12px;border:1px solid #B9B4A0;border-radius:99px;background:#DFDCCF;color:#1b2a22;padding:3px 10px;}
 </style>
 </head>
 <body>
@@ -475,7 +478,7 @@ function vWatchguard(X, D) {
 
 /* Worker Location Board: client-side filters; they survive the 60 s refresh */
 const WK_PAGE = 20, WK_BAYS = ['GH-1', 'GH-2', 'GH-3', 'GH-4', 'GH-6'];
-S.wk = {status: 'ACTIVE', worker: '', bay: '', limit: WK_PAGE};
+S.wk = {status: 'ACTIVE', worker: '', bay: '', from: '', to: '', limit: WK_PAGE};
 function vWorkers(D) {
   const F = S.wk;
   const live = (D.sessions || []).filter(s => !['completed', 'complete'].includes(pillCls(s.st))).map(s => ({who: s.name || s.worker || '', bed: s.bed || '', act: s.act, st: pillCls(s.st),
@@ -484,16 +487,23 @@ function vWorkers(D) {
   const rows = live.concat(logs);
   const isLive = r => ['active', 'in_progress', 'paused'].includes(r.st);
   const rank = r => isLive(r) ? 0 : r.st === 'completed' ? 2 : 1;
+  const inDates = r => {
+    if (r.st !== 'completed' || (!F.from && !F.to)) return true;
+    const day = r.at ? isoOf(new Date(r.at)) : '';
+    return !!day && (!F.from || day >= F.from) && (!F.to || day <= F.to);
+  };
+  const dateBox = (k, label) => '<label class="wk-date">' + label + ' <input type="date" data-wksel="' + k + '" value="' + esc(F[k]) + '"></label>';
   const hit = rows.filter(r => (F.status === 'ALL' || (F.status === 'ACTIVE' ? isLive(r) : r.st === 'completed')) &&
-    (!F.worker || r.who === F.worker) && (!F.bay || String(r.bed).indexOf(F.bay + '-') === 0)).sort((a, b) => rank(a) - rank(b) || b.at - a.at);
+    (!F.worker || r.who === F.worker) && (!F.bay || String(r.bed).indexOf(F.bay + '-') === 0) && inDates(r)).sort((a, b) => rank(a) - rank(b) || b.at - a.at);
   let done = 0;
   const shown = hit.filter(r => r.st !== 'completed' || ++done <= F.limit), more = hit.length - shown.length;
   const opt = (v, label, cur) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(label) + '</option>';
-  const dirty = F.status !== 'ACTIVE' || F.worker || F.bay;
+  const dirty = F.status !== 'ACTIVE' || F.worker || F.bay || F.from || F.to;
   const bar = '<div class="wk-bar">' + [['ACTIVE', 'Active'], ['COMPLETED', 'Completed'], ['ALL', 'All']].map(x =>
       '<button type="button" class="wk-pill' + (F.status === x[0] ? ' on' : '') + '" aria-pressed="' + (F.status === x[0]) + '" data-wk="' + x[0] + '">' + x[1] + '</button>').join('') +
     '<select data-wksel="worker" aria-label="Worker">' + opt('', 'All workers', F.worker) + uniq(rows.map(r => r.who).concat(F.worker)).map(w => opt(w, w, F.worker)).join('') + '</select>' +
     '<select data-wksel="bay" aria-label="Bay">' + opt('', 'All bays', F.bay) + WK_BAYS.map(b => opt(b, b, F.bay)).join('') + '</select>' +
+    (F.status !== 'ACTIVE' ? dateBox('from', 'Completed from') + dateBox('to', 'to') : '') +
     (dirty ? '<button type="button" class="wk-link" data-wk="clear">Clear filters</button>' : '') + '</div>';
   const table = shown.length ? '<table><thead><tr><th>Worker</th><th>Bed</th><th>Activity</th><th>Status</th><th>Started</th><th>Completed</th><th>Notes</th></tr></thead><tbody>' +
     shown.map(r => '<tr><td>' + esc(r.who) + '</td><td>' + esc(r.bed) + '</td><td>' + esc(r.act) + '</td><td><span class="pill ' + esc(r.st) + '">' + esc(r.st.toUpperCase()) + '</span></td><td>' + esc(r.started) +
@@ -513,9 +523,10 @@ $('app').addEventListener('click', e => {
   const b = e.target.closest('[data-wk]'); if (!b) return;
   const v = b.dataset.wk;
   if (v === 'more') { S.wk.limit += WK_PAGE; render(); }
-  else wkSet(v === 'clear' ? {status: 'ACTIVE', worker: '', bay: ''} : {status: v});
+  else wkSet(v === 'clear' ? {status: 'ACTIVE', worker: '', bay: '', from: '', to: ''} : {status: v});
 });
-$('app').addEventListener('change', e => { const k = e.target.dataset.wksel; if (k) wkSet({[k]: e.target.value}); });
+$('app').addEventListener('change', e => { const k = e.target.dataset.wksel; const v = e.target.value;
+  if (k && !((k === 'from' || k === 'to') && v && v < '2000')) wkSet({[k]: v}); });   // wait for a full year when a date is typed
 
 function vExceptions(D) {
   const all = (D.exceptions || []).slice().sort((a, b) => (Number(b.open) - Number(a.open)) || ((b.at || 0) - (a.at || 0)));
@@ -679,7 +690,7 @@ setInterval(() => { if (S.data && !document.hidden) pull(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.data && Date.now() - S.at > 30000) pull(); });
 if (TOKEN) { showSignedIn(); pull(); } else { setSync('snap', 'Sign in to view'); openLogin(''); }
 </script>
-<style>.wn{font-weight:700}body .wn0{color:#93B4FF}body .wn1{color:#D8A4FF}body .wn2{color:#FBB565}body .wn3{color:#FF9CC8}body .wn4{color:#67D4EE}body .wn5{color:#B4B0FF}body .wn6{color:#E6C066}body .wn7{color:#FFA3AE}#wkPanel .wn0{color:#1D4ED8}#wkPanel .wn1{color:#7E22CE}#wkPanel .wn2{color:#B45309}#wkPanel .wn3{color:#BE185D}#wkPanel .wn4{color:#0E7490}#wkPanel .wn5{color:#4338CA}#wkPanel .wn6{color:#854D0E}#wkPanel .wn7{color:#9F1239}</style>
+<style>.wn{font-weight:700}body .wn0{color:#93B4FF}body .wn1{color:#D8A4FF}body .wn2{color:#FBB565}body .wn3{color:#FF9CC8}body .wn4{color:#67D4EE}body .wn5{color:#B4B0FF}body .wn6{color:#E6C066}body .wn7{color:#FFA3AE}#wkPanel .wn0{color:#1D4ED8}#wkPanel .wn1{color:#7E22CE}#wkPanel .wn2{color:#92400E}#wkPanel .wn3{color:#BE185D}#wkPanel .wn4{color:#0B5C73}#wkPanel .wn5{color:#4338CA}#wkPanel .wn6{color:#854D0E}#wkPanel .wn7{color:#9F1239}</style>
 <script>
 /* Each worker's name gets its own colour, the same on every screen. New workers get a colour from their name. */
 (function(){
