@@ -146,20 +146,6 @@
 .pill.unavailable{background:rgba(255,255,255,.08);color:var(--muted);}
 .err{color:var(--danger);font-size:12px;margin-top:8px;}
   footer{padding:16px 20px;text-align:center;font-size:11px;color:var(--muted);border-top:1px solid var(--border);}
-  #wkPanel{--panel:#D6D3C4;--panel2:#DFDCCF;--border:#B9B4A0;--text:#1b2a22;--muted:#43524a;--accent:#2E7D2C;background:#D6D3C4;color:#1b2a22;border-color:#B9B4A0;color-scheme:light;}
-  #wkPanel h2{color:#1B3B2B;}
-  #wkPanel .pill.active{background:#C3D9BF;color:#1E6B24;}
-  #wkPanel .pill.completed{background:#C7C3B1;color:#4d4b42;}
-  #wkPanel .pill.paused{background:#E8D3A4;color:#8a520a;}
-  #wkPanel .pill.assigned{background:#DFDCCF;color:#43524a;border:1px solid #B9B4A0;}
-  .wk-bar{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-bottom:8px;}
-  .wk-bar select,.wk-pill{font:inherit;font-size:12px;border:1px solid #B9B4A0;border-radius:99px;background:#DFDCCF;color:#1b2a22;padding:4px 12px;cursor:pointer;}
-  .wk-pill.on{background:#1B3B2B;border-color:#1B3B2B;color:#fff;}
-  .wk-more{margin-top:8px;}
-  .wk-link{background:none;border:none;color:#2E7D2C;text-decoration:underline;font:inherit;font-size:12px;cursor:pointer;}
-  #wkPanel .panel-head{border-color:#B9B4A0;}
-  .wk-date{font-size:12px;color:#43524a;}
-  .wk-date input{font:inherit;font-size:12px;border:1px solid #B9B4A0;border-radius:99px;background:#DFDCCF;color:#1b2a22;padding:3px 10px;}
 </style>
 </head>
 <body>
@@ -356,22 +342,47 @@ function vStateSummary(D, X) {
     '<div class="ss-bar">' + bar + '</div><div class="ss-tiles">' + tiles + '</div></section>';
 }
 
+const PV_STATUS_LABEL = {ACTIVE: 'Running', PAUSED: 'Paused', ASSIGNED: 'Assigned'};
 function vPending(X) {
-  const L = X.bedPrep, info = S.data.actInfo || {}, sel = S.vsel;
+  const L = X.bedPrep, info = S.data.actInfo || {}, sel = S.vsel, sessions = S.data.sessions || [];
   const hm = m => Math.floor(Math.round(m) / 60) + ':' + String(Math.round(m) % 60).padStart(2, '0');
-  const cards = L.map(l => {
-    const a = info[l.act] || {}, solo = l.verifiable !== false, check = !solo && l.portionStatus === 'AWAITING_CHECK';
-    const min = l.min === '' || l.min == null ? null : Number(l.min), bud = l.budget === '' || l.budget == null ? null : Number(l.budget);
-    const btn = solo ? '<button class="btn secondary" onclick="verifyIds(\'verifyWork\', [this.dataset.id])" data-id="' + esc(l.id) + '">Verify</button>'
-      : check ? '<button class="btn secondary" onclick="verifyIds(\'checkPortion\', [this.dataset.id])" data-id="' + esc(l.id) + '">Check portion</button>' : '';
-    return '<div style="display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--border);padding:10px 0">' +
-      '<input type="checkbox" aria-label="Select" data-id="' + esc(l.id) + '"' + (solo ? '' : ' disabled') + (solo && sel.has(l.id) ? ' checked' : '') + ' onchange="vPick(this.dataset.id, this.checked)">' +
-      '<div style="flex:1;min-width:0"><div><b>' + esc((a.id ? a.id + ': ' : '') + l.act) + '</b> <span class="sm">Bed ' + esc(l.bed) + '</span> ' +
-      '<span class="tag warn">' + (solo ? 'Waiting for your verification' : check ? 'Shared work: check this portion' : 'Shared work: waiting for others') + '</span></div>' +
-      (a.desc ? '<div class="sm">' + esc(a.desc) + '</div>' : '') +
-      '<div class="sm">Completed by <b>' + esc(l.worker || 'a worker') + '</b>' + (l.end ? ' · ' + esc(fmtStamp(l.end)) : '') + (l.qty ? ' · ' + esc(l.qty) : '') + '</div>' +
-      (min === null ? '' : '<div class="sm">Time taken <b>' + hm(min) + '</b>' + (bud === null ? '' : ' vs budget <b>' + hm(bud) + '</b>' + (min > bud ? ' · <b style="color:var(--warn)">' + hm(min - bud) + ' over budget</b>' : '')) + '</div>') +
-      '</div>' + btn + '</div>';
+  const gKey = l => l.bed + '||' + l.act;
+  const groups = {};
+  L.forEach(l => { (groups[gKey(l)] = groups[gKey(l)] || []).push(l); });
+  const cards = Object.keys(groups).map(k => {
+    const rows = groups[k], l0 = rows[0], a = info[l0.act] || {};
+    // Other workers currently on the same bed + activity who have not finished yet (no log row of their own),
+    // so a still-running co-worker (e.g. a second planter) is named here instead of a generic "waiting for others" tag.
+    const doneNames = new Set(rows.map(l => l.worker));
+    const openWorkers = sessions.filter(s => s.bed === l0.bed && s.act === l0.act && !doneNames.has(s.name || s.worker));
+    const shared = rows.length > 1 || openWorkers.length > 0;
+    if (!shared) {
+      const l = l0, min = l.min === '' || l.min == null ? null : Number(l.min), bud = l.budget === '' || l.budget == null ? null : Number(l.budget);
+      const btn = '<button class="btn secondary" onclick="verifyIds(\'verifyWork\', [this.dataset.id])" data-id="' + esc(l.id) + '">Verify</button>';
+      return '<div style="display:flex;gap:10px;align-items:flex-start;border-bottom:1px solid var(--border);padding:10px 0">' +
+        '<input type="checkbox" aria-label="Select" data-id="' + esc(l.id) + '"' + (sel.has(l.id) ? ' checked' : '') + ' onchange="vPick(this.dataset.id, this.checked)">' +
+        '<div style="flex:1;min-width:0"><div><b>' + esc((a.id ? a.id + ': ' : '') + l.act) + '</b> <span class="sm">Bed ' + esc(l.bed) + '</span> ' +
+        '<span class="tag warn">Waiting for your verification</span></div>' +
+        (a.desc ? '<div class="sm">' + esc(a.desc) + '</div>' : '') +
+        '<div class="sm">Completed by <b>' + esc(l.worker || 'a worker') + '</b>' + (l.end ? ' · ' + esc(fmtStamp(l.end)) : '') + (l.qty ? ' · ' + esc(l.qty) : '') + '</div>' +
+        (min === null ? '' : '<div class="sm">Time taken <b>' + hm(min) + '</b>' + (bud === null ? '' : ' vs budget <b>' + hm(bud) + '</b>' + (min > bud ? ' · <b style="color:var(--warn)">' + hm(min - bud) + ' over budget</b>' : '')) + '</div>') +
+        '</div>' + btn + '</div>';
+    }
+    // Shared: one card per bed+activity, naming every finished worker's portion AND every still-running worker.
+    const checkedN = rows.filter(l => l.portionStatus !== 'AWAITING_CHECK').length;
+    const finishedLines = rows.map(l => {
+      const checked = l.portionStatus !== 'AWAITING_CHECK';
+      const action = checked ? '<span class="tag ok">Checked</span>' : '<button class="btn secondary" onclick="verifyIds(\'checkPortion\', [this.dataset.id])" data-id="' + esc(l.id) + '">Check portion</button>';
+      return '<div class="sm" style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:6px">' +
+        '<span><b>' + esc(l.worker || 'a worker') + '</b>' + (l.end ? ' · ' + esc(fmtStamp(l.end)) : '') + (l.qty ? ' · ' + esc(l.qty) : '') + '</span>' + action + '</div>';
+    }).join('');
+    const openLines = openWorkers.map(s => '<div class="sm" style="margin-top:6px"><b>' + esc(s.name || s.worker) + '</b> · <span class="tag warn">' + esc(PV_STATUS_LABEL[s.st] || s.st) + ', not finished yet</span></div>').join('');
+    const verifiable = l0.verifiable !== false && openWorkers.length === 0;
+    const verifyBtn = verifiable ? '<button class="btn secondary" style="margin-top:8px" onclick="verifyIds(\'verifyWork\', [\'' + esc(l0.id) + '\'])">Verify activity</button>' : '';
+    return '<div style="border-bottom:1px solid var(--border);padding:10px 0">' +
+      '<div><b>' + esc((a.id ? a.id + ': ' : '') + l0.act) + '</b> <span class="sm">Bed ' + esc(l0.bed) + '</span> ' +
+      '<span class="tag warn">Shared work: ' + checkedN + ' of ' + (rows.length + openWorkers.length) + ' portions checked</span></div>' +
+      (a.desc ? '<div class="sm">' + esc(a.desc) + '</div>' : '') + finishedLines + openLines + verifyBtn + '</div>';
   }).join('');
   const n = L.filter(l => l.verifiable !== false && sel.has(l.id)).length;
   const bar = '<div style="display:flex;gap:8px;flex-wrap:wrap"><button class="btn secondary" onclick="vAll(true)">Select all</button><button class="btn secondary" onclick="vAll(false)">Clear</button>' +
@@ -476,57 +487,18 @@ function vWatchguard(X, D) {
     (findings ? '<div class="sub-h">Open findings</div>' + findings : ''));
 }
 
-/* Worker Location Board: client-side filters; they survive the 60 s refresh */
-const WK_PAGE = 20, WK_BAYS = ['GH-1', 'GH-2', 'GH-3', 'GH-4', 'GH-6'];
-S.wk = {status: 'ACTIVE', worker: '', bay: '', from: '', to: '', limit: WK_PAGE};
 function vWorkers(D) {
-  const F = S.wk;
-  const live = (D.sessions || []).filter(s => !['completed', 'complete'].includes(pillCls(s.st))).map(s => ({who: s.name || s.worker || '', bed: s.bed || '', act: s.act, st: pillCls(s.st),
-    at: new Date(s.start || s.assigned || 0).getTime() || 0, started: s.start ? fmtStamp(s.start) : (s.assigned ? 'Assigned ' + fmtStamp(s.assigned) : ''), done: '', pr: s.pr || ''}));
-  const logs = (D.log || []).map(l => ({who: l.worker || '', bed: l.bed || '', act: l.act, st: 'completed', at: new Date(l.end || 0).getTime() || 0, started: '', done: l.end ? fmtStamp(l.end) : '', pr: (l.min ? l.min + ' min' : '') + (l.qty ? ' · ' + l.qty : '')}));
-  const rows = live.concat(logs);
-  const isLive = r => ['active', 'in_progress', 'paused'].includes(r.st);
-  const rank = r => isLive(r) ? 0 : r.st === 'completed' ? 2 : 1;
-  const inDates = r => {
-    if (r.st !== 'completed' || (!F.from && !F.to)) return true;
-    const day = r.at ? isoOf(new Date(r.at)) : '';
-    return !!day && (!F.from || day >= F.from) && (!F.to || day <= F.to);
-  };
-  const dateBox = (k, label) => '<label class="wk-date">' + label + ' <input type="date" data-wksel="' + k + '" value="' + esc(F[k]) + '"></label>';
-  const hit = rows.filter(r => (F.status === 'ALL' || (F.status === 'ACTIVE' ? isLive(r) : r.st === 'completed')) &&
-    (!F.worker || r.who === F.worker) && (!F.bay || String(r.bed).indexOf(F.bay + '-') === 0) && inDates(r)).sort((a, b) => rank(a) - rank(b) || b.at - a.at);
-  let done = 0;
-  const shown = hit.filter(r => r.st !== 'completed' || ++done <= F.limit), more = hit.length - shown.length;
-  const opt = (v, label, cur) => '<option value="' + esc(v) + '"' + (v === cur ? ' selected' : '') + '>' + esc(label) + '</option>';
-  const dirty = F.status !== 'ACTIVE' || F.worker || F.bay || F.from || F.to;
-  const bar = '<div class="wk-bar">' + [['ACTIVE', 'Active'], ['COMPLETED', 'Completed'], ['ALL', 'All']].map(x =>
-      '<button type="button" class="wk-pill' + (F.status === x[0] ? ' on' : '') + '" aria-pressed="' + (F.status === x[0]) + '" data-wk="' + x[0] + '">' + x[1] + '</button>').join('') +
-    '<select data-wksel="worker" aria-label="Worker">' + opt('', 'All workers', F.worker) + uniq(rows.map(r => r.who).concat(F.worker)).map(w => opt(w, w, F.worker)).join('') + '</select>' +
-    '<select data-wksel="bay" aria-label="Bay">' + opt('', 'All bays', F.bay) + WK_BAYS.map(b => opt(b, b, F.bay)).join('') + '</select>' +
-    (F.status !== 'ACTIVE' ? dateBox('from', 'Completed from') + dateBox('to', 'to') : '') +
-    (dirty ? '<button type="button" class="wk-link" data-wk="clear">Clear filters</button>' : '') + '</div>';
-  const table = shown.length ? '<table><thead><tr><th>Worker</th><th>Bed</th><th>Activity</th><th>Status</th><th>Started</th><th>Completed</th><th>Notes</th></tr></thead><tbody>' +
-    shown.map(r => '<tr><td>' + esc(r.who) + '</td><td>' + esc(r.bed) + '</td><td>' + esc(r.act) + '</td><td><span class="pill ' + esc(r.st) + '">' + esc(r.st.toUpperCase()) + '</span></td><td>' + esc(r.started) +
-      '</td><td>' + esc(r.done) + '</td><td class="sm">' + esc(r.pr) + '</td></tr>').join('') + '</tbody></table>' +
-    (more ? '<button type="button" class="wk-pill wk-more" data-wk="more">Show more (' + more + ' left)</button>' : '')
-    : F.status === 'ACTIVE' ? '<div class="empty">' + (F.worker || F.bay ? 'No active sessions match these filters.' : 'No active sessions right now.') + '<br><button type="button" class="wk-pill wk-more" data-wk="COMPLETED">Show completed</button></div>'
-    : none('Nothing matches these filters.');
-  return panel('&#128119;', 'Worker Location Board', 'Live sessions, then the latest finished activity', hit.length === rows.length ? rows.length : hit.length + ' of ' + rows.length, bar + table,
-    'board').replace('<div class="panel ', '<div id="wkPanel" class="panel ');
+  const live = (D.sessions || []).map(s => ({who: s.name || s.worker, bed: s.bed, act: s.act, st: pillCls(s.st) === 'assigned' ? 'assigned' : pillCls(s.st),
+    started: s.start ? fmtStamp(s.start) : (s.assigned ? 'Assigned ' + fmtStamp(s.assigned) : ''), done: '', ver: '', pr: s.pr || ''}));
+  const logs = (D.log || []).map(l => ({who: l.worker, bed: l.bed, act: l.act, st: 'completed', started: '', done: l.end ? fmtStamp(l.end) : '', ver: '', pr: (l.min ? l.min + ' min' : '') + (l.qty ? ' · ' + l.qty : '')}));
+  const rows = live.concat(logs.slice(0, 40));
+  const body = rows.length ? '<table><thead><tr><th>Worker</th><th>Bed</th><th>Activity</th><th>Status</th><th>Started</th><th>Completed</th><th>Notes</th></tr></thead><tbody>' +
+    rows.map(r => '<tr><td>' + esc(r.who) + '</td><td>' + esc(r.bed) + '</td><td>' + esc(r.act) + '</td><td><span class="pill ' + esc(r.st) + '">' + esc(r.st.toUpperCase()) + '</span></td><td>' + esc(r.started) +
+      '</td><td>' + esc(r.done) + '</td><td class="sm">' + esc(r.pr) + '</td></tr>').join('') + '</tbody></table>'
+    : none('No worker activity logged yet.');
+  return panel('&#128119;', 'Worker Location Board', 'Live sessions, then the latest finished activity', rows.length, body +
+    '', 'board').replace('<div class="panel ', '<div id="wkPanel" class="panel ');
 }
-function wkSet(change) {
-  Object.assign(S.wk, {limit: WK_PAGE}, change);
-  render();
-  const el = scroller('wkBody'); if (el) el.scrollTop = 0;
-}
-$('app').addEventListener('click', e => {
-  const b = e.target.closest('[data-wk]'); if (!b) return;
-  const v = b.dataset.wk;
-  if (v === 'more') { S.wk.limit += WK_PAGE; render(); }
-  else wkSet(v === 'clear' ? {status: 'ACTIVE', worker: '', bay: '', from: '', to: ''} : {status: v});
-});
-$('app').addEventListener('change', e => { const k = e.target.dataset.wksel; const v = e.target.value;
-  if (k && !((k === 'from' || k === 'to') && v && v < '2000')) wkSet({[k]: v}); });   // wait for a full year when a date is typed
 
 function vExceptions(D) {
   const all = (D.exceptions || []).slice().sort((a, b) => (Number(b.open) - Number(a.open)) || ((b.at || 0) - (a.at || 0)));
@@ -689,23 +661,6 @@ $('refreshBtn').addEventListener('click', () => pull());
 setInterval(() => { if (S.data && !document.hidden) pull(); }, 60000);
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.data && Date.now() - S.at > 30000) pull(); });
 if (TOKEN) { showSignedIn(); pull(); } else { setSync('snap', 'Sign in to view'); openLogin(''); }
-</script>
-<style>.wn{font-weight:700}body .wn0{color:#93B4FF}body .wn1{color:#D8A4FF}body .wn2{color:#FBB565}body .wn3{color:#FF9CC8}body .wn4{color:#67D4EE}body .wn5{color:#B4B0FF}body .wn6{color:#E6C066}body .wn7{color:#FFA3AE}#wkPanel .wn0{color:#1D4ED8}#wkPanel .wn1{color:#7E22CE}#wkPanel .wn2{color:#92400E}#wkPanel .wn3{color:#BE185D}#wkPanel .wn4{color:#0B5C73}#wkPanel .wn5{color:#4338CA}#wkPanel .wn6{color:#854D0E}#wkPanel .wn7{color:#9F1239}</style>
-<script>
-/* Each worker's name gets its own colour, the same on every screen. New workers get a colour from their name. */
-(function(){
-const FIXED={'linda may':0,'jon creem':1,'lisa griffin':2,'james clay':3,'jessica luka':4};
-const SKIP='.wn,script,style,select,option,textarea,button,svg';
-const rx=n=>n.replace(/[.*+?^${}()|[\]\\]/g,'\\$&');
-const slot=n=>{const k=n.toLowerCase();return k in FIXED?FIXED[k]:[...k].reduce((a,c)=>(a*31+c.charCodeAt(0))>>>0,0)%8};
-function names(){try{return [...new Set([...(S.data.sessions||[]).map(s=>s.name||s.worker),...(S.data.log||[]).map(l=>l.worker),...(S.data.scouts||[]).map(x=>x.worker)].filter(Boolean).map(String))]}catch(e){return[]}}
-function paint(root){const L=names();if(!L.length)return;
- const re=new RegExp('('+L.sort((a,b)=>b.length-a.length).map(rx).join('|')+')'),w=document.createTreeWalker(root,NodeFilter.SHOW_TEXT),todo=[];
- for(let t=root.nodeType==3?root:w.nextNode();t;t=w.nextNode()){if(re.test(t.nodeValue)&&t.parentElement&&!t.parentElement.closest(SKIP))todo.push(t);if(t===root)break}
- todo.forEach(t=>{const f=document.createDocumentFragment();t.nodeValue.split(re).forEach((p,i)=>{if(i%2){const s=document.createElement('span');s.className='wn wn'+slot(p);s.textContent=p;f.appendChild(s)}else if(p)f.appendChild(document.createTextNode(p))});t.replaceWith(f)})}
-new MutationObserver(m=>m.forEach(x=>x.addedNodes.forEach(n=>{if(n.isConnected&&(n.nodeType==1||n.nodeType==3))paint(n)}))).observe(document.body,{childList:true,subtree:true});
-paint(document.body);
-})();
 </script>
 </body>
 </html>
